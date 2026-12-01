@@ -1359,7 +1359,8 @@ document.addEventListener('click',e=>{
 /* ============ LUYỆN DỊCH (dịch câu đang đọc sang tiếng Việt, AI chấm qua Groq) ============ */
 const TRKEY='tr:'+(D.title||'');
 const TRS=(()=>{try{return JSON.parse(localStorage.getItem(TRKEY))||{}}catch(e){return {}}})();
-const trSave=()=>{try{localStorage.setItem(TRKEY,JSON.stringify(TRS))}catch(e){}};
+const crDirty=()=>{try{if(window.__cr)window.__cr.dirty();else if(window.parent!==window)parent.postMessage({crDirty:1},'*')}catch(_){}};
+const trSave=()=>{try{localStorage.setItem(TRKEY,JSON.stringify(TRS))}catch(e){}crDirty()};
 const TRD={};// bản nháp đang gõ
 const trId=()=>R.ch+'-'+R.s;
 function trBox(c){const id=trId(),r=TRS[id]||{},done=c.s.filter((_,i)=>TRS[R.ch+'-'+i]&&TRS[R.ch+'-'+i].score!=null).length;
@@ -1480,7 +1481,7 @@ const AI={model:'openai/gpt-oss-120b',stt:'whisper-large-v3-turbo',url:'https://
 const aiKey=()=>{try{return window.__AIK?atob(window.__AIK).split('').reverse().join(''):''}catch(e){return ''}};
 const FCKEY='fc:'+(D.title||'');
 const FCS=(()=>{try{return JSON.parse(localStorage.getItem(FCKEY))||{}}catch(e){return {}}})();FCS.sent=FCS.sent||{};FCS.known=FCS.known||{};
-const fcSave=()=>{try{localStorage.setItem(FCKEY,JSON.stringify(FCS))}catch(e){}};
+const fcSave=()=>{try{localStorage.setItem(FCKEY,JSON.stringify(FCS))}catch(e){}crDirty()};
 const F={deck:[],i:0,ok:0,no:0,title:'',rec:null};
 function openFlash(ws,title){F.deck=ws.slice();F.i=0;F.ok=0;F.no=0;F.title=title;F.seen=new Set();$('#fc').classList.add('on');document.body.style.overflow='hidden';$('#fcTtl').textContent='FLASHCARD · '+title.toUpperCase();drawFC()}
 function closeFlash(){fcStopRec();$('#fc').classList.remove('on');document.body.style.overflow='';sayStop()}
