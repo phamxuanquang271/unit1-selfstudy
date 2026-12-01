@@ -95,16 +95,20 @@ A.onAuthStateChanged(auth,async u=>{
   ME=u;$('#who').innerHTML=u?`${esc(u.email||u.uid)} · <a href="#" id="out" style="color:var(--gilt2)">Đăng xuất</a>`:'';
   if($('#out'))$('#out').onclick=async e=>{e.preventDefault();await A.signOut(auth)};
   if(!u||u.isAnonymous){login();return}
-  let ok=false;try{ok=(await F.getDoc(D('admins',u.uid))).exists()}catch(e){ok=false}
-  if(!ok){noRight(u);return}
+  let ok=false,why='';try{ok=(await F.getDoc(D('admins',u.uid))).exists();if(!ok)why='missing'}catch(e){ok=false;why=e.code||e.message||'error'}
+  if(!ok){noRight(u,why);return}
   loadAll();
 });
 function login(){
   app.innerHTML=`<div class="card" style="max-width:520px"><h2>Trang giáo viên</h2><p>Đăng nhập bằng tài khoản Google của giáo viên để xem và chấm bài học sinh.</p><button class="btn" id="g">Đăng nhập Google</button><p class="muted" id="err"></p></div>`;
   $('#g').onclick=async()=>{try{const p=new A.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});await A.signInWithPopup(auth,p)}catch(e){$('#err').textContent='Chưa đăng nhập được: '+(e.code||e.message)}};
 }
-function noRight(u){
+function noRight(u,why){
+  const diag=why==='missing'?`Luật bảo mật mới <b>đã</b> hoạt động, nhưng <b>chưa tìm thấy</b> tài liệu <code>admins/${esc(u.uid)}</code>. Kiểm tra: tên collection đúng là <code>admins</code> (chữ thường, không dấu cách), Document ID trùng khớp mã bên dưới (không thừa dấu cách).`
+    :String(why).includes('permission')?`Firebase <b>từ chối quyền đọc</b>: luật bảo mật mới <b>chưa được Publish</b> (tab Rules vẫn là luật cũ). Hãy dán luật mới vào tab Rules và bấm <b>Publish</b>, đợi khoảng 1 phút rồi tải lại trang.`
+    :`Lỗi kết nối: <code>${esc(why)}</code>`;
   app.innerHTML=`<div class="card" style="max-width:720px"><h2>Tài khoản này chưa có quyền giáo viên</h2>
+  <p style="background:#fff3cf;border-radius:10px;padding:10px 12px"><b>Chẩn đoán:</b> ${diag}</p>
   <p>Để cấp quyền (chỉ làm một lần):</p><ol>
   <li>Mở <b>Firebase Console</b> → dự án <b>${esc(window.__FB.projectId)}</b> → <b>Firestore Database</b> → tab <b>Data</b>.</li>
   <li>Bấm <b>+ Start collection</b>, Collection ID: <code>admins</code> → Next.</li>
