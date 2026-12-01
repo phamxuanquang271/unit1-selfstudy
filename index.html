@@ -445,25 +445,22 @@ addEventListener('message',ev=>{const m=ev.data&&ev.data.rdMark;if(!m)return;
 
 function renderAcct(){
   const me=ME(),s=stats(),el=$('#acct');if(!el)return;
-  el.innerHTML=me?`<button class="acct" id="acctB" title="Tài khoản">👤 ${esc(me.name)}${me.cls?` · ${esc(me.cls)}`:''} · <b>${s.score}</b> điểm${me.mode==='google'&&FBON&&!(window.FB&&FB.user)?' · <span style="color:#f1a0a0">đăng nhập lại</span>':''}</button>`
-    :`<button class="acct" id="acctB">✍️ Ghi tên để lưu điểm</button>`;
+  el.innerHTML=me?`<button class="acct" id="acctB" title="Tài khoản">👤 ${esc(me.name)} · <b>${s.score}</b> điểm${me.mode==='google'&&FBON&&!(window.FB&&FB.user)?' · <span style="color:#f1a0a0">đăng nhập lại</span>':''}</button>`
+    :`<button class="acct" id="acctB">✍️ Ghi tên để làm bài</button>`;
   $('#acctB').onclick=()=>me?profile():welcome(true);
 }
 function modal(html){const m=$('#modal');m.querySelector('.mbox').innerHTML=html;m.hidden=false;return m}
 function closeModal(){$('#modal').hidden=true}
 function welcome(force){
-  if(!force&&(ME()||store.get('later')))return;
-  const m=modal(`<h3>Chào bạn! 👋</h3><p>Ghi tên để lưu điểm và cùng thi đua trên <b>bảng xếp hạng</b> với cả lớp.</p>
+  if(!force&&ME())return;
+  const m=modal(`<h3>Chào bạn! 👋</h3><p>Ghi tên của bạn để bắt đầu làm bài. Điểm sẽ được lưu và xếp hạng cùng cả lớp.</p>
     <label>Họ và tên<input type="text" id="mName" maxlength="40" placeholder="VD: Nguyễn Minh Anh" autocomplete="name"></label>
-    <label>Lớp<input type="text" id="mCls" maxlength="20" placeholder="VD: 10A1"></label>
     <div class="merr" id="mErr"></div>
     ${FBON?`<button class="btn" id="mG">Đăng nhập Google <span class="note" style="color:#dfe">(giữ bài trên mọi máy)</span></button>
-    <button class="btn alt" id="mA">Chỉ dùng tên trên máy này</button>`:`<button class="btn" id="mL">Lưu tên</button>`}
-    <button class="lnk" id="mLater">Để sau</button>`);
-  const val=()=>{const n=$('#mName').value.trim().replace(/\s+/g,' '),c=$('#mCls').value.trim().toUpperCase();
-    if(n.length<2){$('#mErr').textContent='Hãy nhập họ tên của bạn.';return null}
-    if(!c){$('#mErr').textContent='Hãy nhập lớp.';return null}return {name:n,cls:c}};
-  $('#mLater').onclick=()=>{store.set('later',1);closeModal()};
+    <button class="btn alt" id="mA">Chỉ dùng tên trên máy này</button>`:`<button class="btn" id="mL">Lưu tên</button>`}`);
+  const val=()=>{const n=$('#mName').value.trim().replace(/\s+/g,' ');
+    if(n.length<2){$('#mErr').textContent='Hãy nhập họ tên của bạn.';return null}return {name:n,cls:''}};
+  $('#mName').focus();$('#mName').addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();($('#mA')||$('#mL')).click()}});
   if($('#mL'))$('#mL').onclick=()=>{const v=val();if(!v)return;store.set('me',{...v,mode:'local'});closeModal();renderAcct()};
   if($('#mG'))$('#mG').onclick=async()=>{const v=val();if(!v)return;$('#mErr').textContent='Đang mở cửa sổ đăng nhập…';
     try{const u=await FB.google();await afterLogin({...v,mode:'google',uid:u.uid})}catch(e){$('#mErr').textContent=loginErr(e)}};
@@ -472,7 +469,7 @@ function welcome(force){
   if(!FBON||window.FB)return;$('#mErr').textContent='Đang kết nối…';addEventListener('fb-ready',()=>{const e=$('#mErr');if(e&&e.textContent==='Đang kết nối…')e.textContent=''},{once:true});
 }
 function loginErr(e){const c=(e&&e.code)||'';
-  if(c.includes('popup-closed')||c.includes('cancelled'))return 'Bạn đã đóng cửa sổ đăng nhập. Thử lại nhé.';
+  if(c.includes('popup-closed')||c.includes('cancelled'))return 'Cửa sổ đăng nhập Google đã bị đóng trước khi xong. Thử lại, hoặc bấm “Chỉ dùng tên trên máy này”.';
   if(c.includes('popup-blocked'))return 'Trình duyệt chặn cửa sổ đăng nhập. Hãy cho phép popup rồi thử lại.';
   if(c.includes('unauthorized-domain'))return 'Trang này chưa được phép đăng nhập. Báo thầy/cô nhé.';
   if(c.includes('operation-not-allowed'))return 'Cách đăng nhập này đang tắt. Hãy dùng cách còn lại.';
@@ -496,7 +493,6 @@ function profile(){
   const m=modal(`<h3>${esc(me.name)}</h3><p class="note">${me.mode==='google'?'Đăng nhập Google: bài làm được lưu trên mọi máy.':me.mode==='anon'?'Chỉ dùng tên: bài làm lưu trên máy này.':'Bài làm lưu trên máy này.'}</p>
     <div class="mstat"><div><b>${s.score}</b><span>điểm</span></div><div><b>${s.answered}</b><span>câu đã làm</span></div><div><b>${s.done}</b><span>bài đã xong</span></div></div>
     <label>Họ và tên<input type="text" id="mName" maxlength="40" value="${esc(me.name)}"></label>
-    <label>Lớp<input type="text" id="mCls" maxlength="20" value="${esc(me.cls||'')}"></label>
     <div class="merr" id="mErr"></div>
     <button class="btn" id="mSave">Lưu</button>
     ${me.mode==='google'&&FBON&&!(window.FB&&FB.user)?`<button class="btn alt" id="mRe">Đăng nhập Google lại</button>`:''}
@@ -504,8 +500,8 @@ function profile(){
     <button class="btn alt" id="mOut">${me.mode==='google'?'Đăng xuất':'Đổi người dùng'}</button>
     <button class="lnk" id="mClose">Đóng</button>`);
   $('#mClose').onclick=closeModal;
-  $('#mSave').onclick=()=>{const n=$('#mName').value.trim().replace(/\s+/g,' '),c=$('#mCls').value.trim().toUpperCase();if(n.length<2||!c){$('#mErr').textContent='Hãy nhập đủ họ tên và lớp.';return}
-    store.set('me',{...ME(),name:n,cls:c});closeModal();renderAcct();syncNow()};
+  $('#mSave').onclick=()=>{const n=$('#mName').value.trim().replace(/\s+/g,' ');if(n.length<2){$('#mErr').textContent='Hãy nhập họ tên của bạn.';return}
+    store.set('me',{...ME(),name:n,cls:''});closeModal();renderAcct();syncNow()};
   if($('#mRe'))$('#mRe').onclick=async()=>{try{const u=await FB.google();await afterLogin({...ME(),uid:u.uid,mode:'google'})}catch(e){$('#mErr').textContent=loginErr(e)}};
   if($('#mUp'))$('#mUp').onclick=async()=>{try{const u=await FB.google();await afterLogin({...ME(),uid:u.uid,mode:'google'})}catch(e){$('#mErr').textContent=loginErr(e)}};
   $('#mOut').onclick=async()=>{
@@ -538,22 +534,20 @@ async function rankPage(){
   drawRank();
 }
 function drawRank(){
-  const me=ME(),rows=RANK.rows||[],classes=[...new Set(rows.map(r=>r.cls).filter(Boolean))].sort();
-  const list=rows.filter(r=>!RANK.cls||r.cls===RANK.cls).sort((a,b)=>b.score-a.score||a.answered-b.answered||(a.t||0)-(b.t||0));
+  const me=ME(),rows=RANK.rows||[];
+  const list=rows.slice().sort((a,b)=>b.score-a.score||a.answered-b.answered||(a.t||0)-(b.t||0));
   const fmt=t=>t?new Date(t).toLocaleString('vi-VN',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
   const medal=i=>i===0?'🥇':i===1?'🥈':i===2?'🥉':i+1;
-  $('#rankBox').innerHTML=`<div class="row" style="margin:0 0 12px"><label>Lớp: <select id="rkCls"><option value="">Tất cả</option>${classes.map(c=>`<option ${c===RANK.cls?'selected':''}>${esc(c)}</option>`).join('')}</select></label><button class="btn alt" id="rkRe">Tải lại</button>${me?'':`<button class="btn" id="rkJoin">Ghi tên để tham gia</button>`}</div>
-   ${list.length?`<div class="ex" style="padding:0;overflow:auto"><table class="rank"><tr><th>#</th><th>Học sinh</th><th>Lớp</th><th>Điểm</th><th>Câu đã làm</th><th>Bài xong</th><th>Cập nhật</th></tr>
-   ${list.map((r,i)=>`<tr class="${me&&me.uid===r.id?'me':''}"><td class="rk">${medal(i)}</td><td>${esc(r.name)}</td><td>${esc(r.cls||'')}</td><td><b>${r.score}</b></td><td>${r.answered}</td><td>${r.done}</td><td class="note">${fmt(r.t)}</td></tr>`).join('')}</table></div>`
+  $('#rankBox').innerHTML=`<div class="row" style="margin:0 0 12px"><button class="btn alt" id="rkRe">Tải lại</button></div>
+   ${list.length?`<div class="ex" style="padding:0;overflow:auto"><table class="rank"><tr><th>#</th><th>Học sinh</th><th>Điểm</th><th>Câu đã làm</th><th>Bài xong</th><th>Cập nhật</th></tr>
+   ${list.map((r,i)=>`<tr class="${me&&me.uid===r.id?'me':''}"><td class="rk">${medal(i)}</td><td>${esc(r.name)}</td><td><b>${r.score}</b></td><td>${r.answered}</td><td>${r.done}</td><td class="note">${fmt(r.t)}</td></tr>`).join('')}</table></div>`
    :'<div class="ex">Chưa có ai trên bảng xếp hạng. Hãy là người đầu tiên!</div>'}`;
-  $('#rkCls').onchange=ev=>{RANK.cls=ev.target.value;drawRank()};
   $('#rkRe').onclick=async()=>{await syncNow();rankPage()};
-  if($('#rkJoin'))$('#rkJoin').onclick=()=>welcome(true);
 }
 function fbReady(){return window.FB?Promise.resolve():new Promise((res,rej)=>{addEventListener('fb-ready',res,{once:true});setTimeout(()=>rej(new Error('timeout')),15000)})}
 addEventListener('fb-auth',()=>{renderAcct();syncSoon()});
 renderAcct();
-setTimeout(()=>welcome(false),600);
+welcome(false);
 
 tabs();go((location.hash||'#home').slice(1),false);
 </script>
