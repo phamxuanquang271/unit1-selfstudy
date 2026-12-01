@@ -1100,6 +1100,7 @@ window.__SAY={"New Age cures": "data:audio/mpeg;base64,//NkxAAAAANIAAAAAExBTUVVV
    Hình là các cảnh của lifesgood-game.html (game:<cảnh>).
    ====================================================================== */
 window.READING={
+instant:true,
 title:'Life\u2019s Good! Why Do We Feel Bad?',
 subtitle:'Reading – Part 3',
 cover:{img:'game:title',pos:'50% 50%',eyebrow:'READING PART 3 · HAPPINESS',
@@ -1675,9 +1676,11 @@ function renderPractice(){
   restore(keep);
   const kept=P.marks||{};P.marks={};Object.keys(kept).forEach(n=>markOne(+n,keep[n]));if(Object.keys(kept).length){palette();scoreBar()}
   if(P.sub)submitP(true);
+  if(D.instant){ // chấm từng câu ngay khi trả lời (chỉ bật cho bài có instant:true)
   $$('#pq input[type=radio]').forEach(i=>i.addEventListener('change',()=>liveMark(+i.name.slice(1))));
   $$('#pq input[type=checkbox]').forEach(i=>i.addEventListener('change',()=>liveMark(+i.name.slice(2))));
   $$('#pq input[type=text]').forEach(i=>{i.addEventListener('change',()=>liveMark(+i.id.slice(1)));i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();liveMark(+i.id.slice(1))}})});
+  }
 }
 function renderPsg(){
   $('#psgCol').innerHTML=P.showPsg?`<div class="psg" id="psg"><h3>${esc(D.title)}</h3>${passageHTML(P.marks&&Object.keys(P.marks).length?Object.keys(P.marks).flatMap(n=>evList(+n)):null)}</div>`:'';
@@ -1698,7 +1701,7 @@ function isRight(n,u){
   return u===a.a;
 }
 function showAns(n){const a=ANS[n];if(PAIR[n])return PAIR[n].map(m=>ANS[m].a).join(' / ');if(MULTI[n])return MULTI[n].nums.map(m=>ANS[m].a).sort().join(', ');return isText(n)?[].concat(a.a)[0]:a.a}
-/* Chấm từng câu ngay khi học sinh trả lời; "Nộp bài" chấm nốt các câu còn lại */
+/* Chấm bài. Bài có instant:true thì chấm từng câu ngay khi trả lời; "Nộp bài" chấm nốt các câu còn lại */
 function markOne(n,u){
   const a=ANS[n]||{};u=(u||'').trim();const ok=isRight(n,u);
   const ev=evList(n);
