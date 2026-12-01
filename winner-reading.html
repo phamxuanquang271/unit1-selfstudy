@@ -1684,6 +1684,7 @@ function renderPractice(){
   $$('#pq input[type=checkbox]').forEach(i=>i.addEventListener('change',()=>liveMark(+i.name.slice(2))));
   $$('#pq input[type=text]').forEach(i=>{i.addEventListener('change',()=>liveMark(+i.id.slice(1)));i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();liveMark(+i.id.slice(1))}})});
   }
+  if(window.__cr)window.__cr.practiceRendered();
 }
 function renderPsg(){
   $('#psgCol').innerHTML=P.showPsg?`<div class="psg" id="psg"><h3>${esc(D.title)}</h3>${passageHTML(P.marks&&Object.keys(P.marks).length?Object.keys(P.marks).flatMap(n=>evList(+n)):null)}</div>`:'';
@@ -1713,6 +1714,7 @@ function markOne(n,u){
   else{$('#r'+n).innerHTML=html;if(isText(n)){const inp=$('#q'+n);inp.classList.add(ok?'good':'bad');inp.disabled=true}else $$(`input[name=q${n}]`).forEach(i=>i.disabled=true)}
   if(MULTI[n])$$(`input[name=qm${MULTI[n].nums[0]}]`).forEach(i=>i.disabled=true);
   P.marks=P.marks||{};P.marks[n]=ok;
+  if(window.__cr)window.__cr.mark(n,ok,u); // chế độ lớp học: lưu bài + điểm lần đầu
   try{if(window.parent!==window)parent.postMessage({rdMark:{n,ok}},'*')}catch(_){} // báo điểm cho trang unit chứa bài đọc
   return ok;
 }
@@ -1800,5 +1802,6 @@ document.addEventListener('pointerdown',()=>auInit());
 {const h=location.hash.slice(1);go(VIEWS.includes(h)?h:'cover');
  if(HAS_GAME&&!VIEWS.includes(h)){history.replaceState(null,'',location.pathname+location.search);playGame()}}
 </script>
+
 </body>
 </html>
