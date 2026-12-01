@@ -1676,17 +1676,21 @@ function renderPractice(){
   $$('#pq input').forEach(i=>i.addEventListener('input',palette));
   $$('#pq input[data-max]').forEach(i=>i.addEventListener('change',()=>{const all=$$(`input[name=${i.name}]:checked`);if(all.length>+i.dataset.max){i.checked=false;palette()}}));
   restore(keep);
+  const kept=P.marks||{};P.marks={};Object.keys(kept).forEach(n=>markOne(+n,keep[n]));if(Object.keys(kept).length){palette();scoreBar()}
   if(P.sub)submitP(true);
+  $$('#pq input[type=radio]').forEach(i=>i.addEventListener('change',()=>liveMark(+i.name.slice(1))));
+  $$('#pq input[type=checkbox]').forEach(i=>i.addEventListener('change',()=>liveMark(+i.name.slice(2))));
+  $$('#pq input[type=text]').forEach(i=>{i.addEventListener('change',()=>liveMark(+i.id.slice(1)));i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();liveMark(+i.id.slice(1))}})});
 }
 function renderPsg(){
-  $('#psgCol').innerHTML=P.showPsg?`<div class="psg" id="psg"><h3>${esc(D.title)}</h3>${passageHTML(P.sub?NUMS.flatMap(evList):null)}</div>`:'';
+  $('#psgCol').innerHTML=P.showPsg?`<div class="psg" id="psg"><h3>${esc(D.title)}</h3>${passageHTML(P.marks&&Object.keys(P.marks).length?Object.keys(P.marks).flatMap(n=>evList(+n)):null)}</div>`:'';
   $('#pwrap').classList.toggle('one',!P.showPsg);
 }
 function snapshot(){const o={};NUMS.forEach(n=>{if(MULTI[n]){const g=MULTI[n];o[n]=multiPicked(g)[g.nums.indexOf(n)]||''}else if(isText(n)){const el=$('#q'+n);o[n]=el?el.value:''}else{const r=$(`input[name=q${n}]:checked`);o[n]=r?r.value:''}});return o}
 function restore(o){NUMS.forEach(n=>{if(!o[n])return;if(MULTI[n]){const r=$(`input[name=qm${MULTI[n].nums[0]}][value="${o[n]}"]`);if(r)r.checked=true}else if(isText(n)){const el=$('#q'+n);if(el)el.value=o[n]}else{const r=$(`input[name=q${n}][value="${o[n]}"]`);if(r)r.checked=true}});palette()}
 function palette(){
   const s=snapshot();let done=0;
-  $('#qpal').innerHTML=NUMS.map(n=>{const d=!!(s[n]&&s[n].trim());if(d)done++;const m=P.marks?(P.marks[n]?'good':'bad'):(d?'done':'');return `<a href="#practice" data-n="${n}" class="${m}">${n}</a>`}).join('')+`<div class="sp"><span style="font-weight:700">${done}/${NUMS.length}</span></div>`;
+  $('#qpal').innerHTML=NUMS.map(n=>{const d=!!(s[n]&&s[n].trim());if(d)done++;const m=P.marks&&n in P.marks?(P.marks[n]?'good':'bad'):(d?'done':'');return `<a href="#practice" data-n="${n}" class="${m}">${n}</a>`}).join('')+`<div class="sp"><span style="font-weight:700">${done}/${NUMS.length}</span></div>`;
   $$('#qpal a').forEach(a=>a.onclick=e=>{e.preventDefault();const n=+a.dataset.n;const el=$('#tf'+n)||$('#q'+n);if(el)el.scrollIntoView({behavior:'smooth',block:'center'})});
 }
 function isRight(n,u){
@@ -1697,20 +1701,34 @@ function isRight(n,u){
   return u===a.a;
 }
 function showAns(n){const a=ANS[n];if(PAIR[n])return PAIR[n].map(m=>ANS[m].a).join(' / ');if(MULTI[n])return MULTI[n].nums.map(m=>ANS[m].a).sort().join(', ');return isText(n)?[].concat(a.a)[0]:a.a}
+/* Chấm từng câu ngay khi học sinh trả lời; "Nộp bài" chấm nốt các câu còn lại */
+function markOne(n,u){
+  const a=ANS[n]||{};u=(u||'').trim();const ok=isRight(n,u);
+  const ev=evList(n);
+  const html=`<div class="res ${ok?'good':'bad'}"><b>${ok?'Đúng':'Chưa đúng'}.</b> Đáp án: <b>${esc(showAns(n)||'?')}</b>${ok||!u?'':` (bạn chọn: ${esc(u)})`}${a.why?`<br>${esc(a.why)}`:''}${ev.length?`<br><q>${esc(ev.join(' … '))}</q><button class="find" data-find="${n}">Tìm trong bài</button>`:''}</div>`;
+  if(TYPE[n]==='notes'){const inp=$('#q'+n);inp.classList.add(ok?'good':'bad');inp.disabled=true;const li=inp.closest('li');li.querySelector('.res')?.remove();li.insertAdjacentHTML('beforeend',html)}
+  else{$('#r'+n).innerHTML=html;if(isText(n)){const inp=$('#q'+n);inp.classList.add(ok?'good':'bad');inp.disabled=true}else $$(`input[name=q${n}]`).forEach(i=>i.disabled=true)}
+  if(MULTI[n])$$(`input[name=qm${MULTI[n].nums[0]}]`).forEach(i=>i.disabled=true);
+  P.marks=P.marks||{};P.marks[n]=ok;
+  return ok;
+}
+function scoreBar(){
+  const m=P.marks||{},d=Object.keys(m).length,r=Object.values(m).filter(Boolean).length;
+  $('#score').classList.toggle('on',d>0);
+  const full=d>=NUMS.length;$('#score span').textContent=full?'Kết quả':`Đúng / đã làm (tổng ${NUMS.length} câu)`;$('#scoreN').textContent=`${r} / ${full?NUMS.length:d}`;
+  if(d>=NUMS.length){P.sub=true;$('#submitP').disabled=true}
+}
+function liveMark(n){
+  if(P.marks&&n in P.marks)return;
+  const s=snapshot();
+  if(MULTI[n]){const g=MULTI[n];if(multiPicked(g).length<g.nums.length)return;g.nums.forEach(m=>{if(!(P.marks&&m in P.marks))markOne(m,s[m])})}
+  else{if(!(s[n]||'').trim())return;markOne(n,s[n])}
+  sfx(P.marks[n]?'good':'click');palette();scoreBar();renderPsg();
+}
 function submitP(silent){
-  const s=snapshot();let score=0;const marks={};
-  NUMS.forEach(n=>{
-    const a=ANS[n]||{},u=(s[n]||'').trim(),ok=isRight(n,u);
-    if(ok)score++;marks[n]=ok;
-    const ev=evList(n);
-    const html=`<div class="res ${ok?'good':'bad'}"><b>${ok?'Đúng':'Chưa đúng'}.</b> Đáp án: <b>${esc(showAns(n)||'?')}</b>${ok||!u?'':` (bạn chọn: ${esc(u)})`}${a.why?`<br>${esc(a.why)}`:''}${ev.length?`<br><q>${esc(ev.join(' … '))}</q><button class="find" data-find="${n}">Tìm trong bài</button>`:''}</div>`;
-    if(TYPE[n]==='notes'){const inp=$('#q'+n);inp.classList.add(ok?'good':'bad');inp.disabled=true;const li=inp.closest('li');li.querySelector('.res')?.remove();li.insertAdjacentHTML('beforeend',html)}
-    else{$('#r'+n).innerHTML=html;if(isText(n)){const inp=$('#q'+n);inp.classList.add(ok?'good':'bad');inp.disabled=true}else $$(`input[name=q${n}]`).forEach(i=>i.disabled=true)}
-    if(MULTI[n])$$(`input[name=qm${MULTI[n].nums[0]}]`).forEach(i=>i.disabled=true);
-  });
-  P.sub=true;P.marks=marks;
-  $('#score').classList.add('on');$('#scoreN').textContent=score+' / '+NUMS.length;
-  $('#submitP').disabled=true;
+  const s=snapshot();
+  NUMS.forEach(n=>{if(!(P.marks&&n in P.marks))markOne(n,s[n])});
+  P.sub=true;scoreBar();
   palette();renderPsg();
   if(silent!==true){sfx('win');window.scrollTo({top:0,behavior:'smooth'})}
 }
