@@ -124,21 +124,31 @@ async function loadAll(){
   const [b,bn]=await Promise.all([F.getDocs(F.collection(db,'u1_board')),F.getDocs(F.collection(db,'u1_banned'))]);
   BOARD=b.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.score|0)-(a.score|0));
   BANNED=bn.docs.map(d=>({id:d.id,...d.data()}));
-  app.innerHTML=`<div class="row" style="margin-bottom:12px"><h1>Bài làm của học sinh</h1><span class="muted">${BOARD.length} học sinh</span><button class="btn alt sm" id="rl">Tải lại</button></div>
-   <div class="layout"><div class="card list"><table id="lst"><tr><th>#</th><th>Học sinh</th><th>Điểm</th><th>Câu</th><th>Cập nhật</th></tr>
-   ${BOARD.map((r,i)=>`<tr data-id="${r.id}" class="${CUR&&CUR.id===r.id?'sel':''}"><td>${i+1}</td><td><b>${esc(r.name)}</b><div class="muted">${r.mode==='google'?'Google':'Chỉ tên'}</div></td><td><b>${r.score|0}</b></td><td>${r.answered|0}</td><td class="muted">${fmt(r.updated)}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">Chưa có học sinh nào.</td></tr>'}
-   </table>${BANNED.length?`<div style="padding:12px"><div class="sec">ĐÃ XOÁ / CHẶN</div>${BANNED.map(x=>`<div class="row" style="justify-content:space-between;padding:4px 0"><span>${esc(x.name||x.id)}</span><button class="btn sm alt" data-unban="${x.id}">Bỏ chặn</button></div>`).join('')}</div>`:''}</div>
+  app.innerHTML=`<div class="row" style="margin-bottom:12px"><h1>Bài làm của học sinh</h1><span class="muted">${BOARD.length} học sinh</span><button class="btn alt sm" id="rl">Tải lại</button><button class="btn red sm" id="bulk" hidden>Xoá các em đã chọn</button></div>
+   <div class="layout"><div class="card list"><table id="lst"><tr><th><input type="checkbox" id="pickAll" title="Chọn tất cả"></th><th>#</th><th>Học sinh</th><th>Điểm</th><th>Câu</th><th>Cập nhật</th></tr>
+   ${BOARD.map((r,i)=>`<tr data-id="${r.id}" class="${CUR&&CUR.id===r.id?'sel':''}"><td><input type="checkbox" class="pick" value="${r.id}"></td><td>${i+1}</td><td><b>${esc(r.name)}</b><div class="muted">${r.mode==='google'?'Google':'Chỉ tên'}</div></td><td><b>${r.score|0}</b></td><td>${r.answered|0}</td><td class="muted">${fmt(r.updated)}</td></tr>`).join('')||'<tr><td colspan="6" class="muted">Chưa có học sinh nào.</td></tr>'}
+   </table>${BANNED.length?`<div style="padding:12px"><div class="sec">ĐANG BỊ CHẶN</div>${BANNED.map(x=>`<div class="row" style="justify-content:space-between;padding:4px 0"><a href="#" data-openb="${x.id}">${esc(x.name||x.id)}</a><button class="btn sm alt" data-unban="${x.id}">Bỏ chặn</button></div>`).join('')}</div>`:''}</div>
    <div id="detail"><div class="card muted">Chọn một học sinh ở bên trái để xem bài làm.</div></div></div>`;
   $('#rl').onclick=loadAll;
-  $$('#lst tr[data-id]').forEach(tr=>tr.onclick=()=>open(tr.dataset.id));
+  $$('#lst tr[data-id]').forEach(tr=>tr.onclick=ev=>{if(ev.target.classList.contains('pick'))return;open(tr.dataset.id)});
+  const picked=()=>$$('.pick:checked').map(x=>x.value);
+  const upd=()=>{const n=picked().length;$('#bulk').hidden=!n;$('#bulk').textContent=`Xoá ${n} em đã chọn`};
+  $$('.pick').forEach(x=>x.onchange=upd);
+  $('#pickAll').onchange=ev=>{$$('.pick').forEach(x=>x.checked=ev.target.checked);upd()};
+  $('#bulk').onclick=async()=>{const ids=picked();if(!ids.length)return;
+    if(!confirm(`Xoá ${ids.length} học sinh khỏi bảng xếp hạng và xoá bài làm của các em? (Không chặn: các em vẫn vào làm lại từ đầu được.)`))return;
+    $('#bulk').disabled=true;$('#bulk').textContent='Đang xoá…';
+    try{for(const id of ids)await removeOne(id);if(CUR&&ids.includes(CUR.id))CUR=null}catch(e){alert('Chưa xoá được: '+(e.code||e.message))}
+    loadAll()};
   $$('[data-unban]').forEach(b=>b.onclick=async()=>{await F.deleteDoc(D('u1_banned',b.dataset.unban));loadAll()});
-  if(CUR&&BOARD.find(r=>r.id===CUR.id))open(CUR.id);
+  $$('[data-openb]').forEach(a=>a.onclick=ev=>{ev.preventDefault();open(a.dataset.openb)});
+  if(CUR&&(BOARD.find(r=>r.id===CUR.id)||BANNED.find(r=>r.id===CUR.id)))open(CUR.id);
 }
 const fmt=t=>t&&t.toDate?t.toDate().toLocaleString('vi-VN',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
 
 async function open(uid){
   $$('#lst tr').forEach(tr=>tr.classList.toggle('sel',tr.dataset.id===uid));
-  const row=BOARD.find(r=>r.id===uid);$('#detail').innerHTML='<div class="card">Đang tải bài làm…</div>';
+  const row=BOARD.find(r=>r.id===uid)||null;$('#detail').innerHTML='<div class="card">Đang tải bài làm…</div>';
   const [p,r]=await Promise.all([F.getDoc(D('u1_progress',uid)),F.getDoc(D('u1_review',uid))]);
   let data={};try{data=p.exists()?JSON.parse(p.data().data):{}}catch(e){}
   const st=k=>{try{return JSON.parse(data['u1:'+k])}catch(e){return null}};
@@ -170,9 +180,9 @@ function ovBtns(key){const v=key in CUR.ov?CUR.ov[key]:null;
 function chip(key){const auto=CUR.first[key],v=key in CUR.ov?CUR.ov[key]:auto;
   if(v==null)return '<span class="chip na">chưa làm</span>';return `<span class="chip ${v?'ok':'no'}">${v?'Đúng':'Sai'}${key in CUR.ov?' (GV)':''}</span>`}
 function render(){
-  const c=CUR,s=score(),name=c.row?c.row.name:c.id;
+  const c=CUR,s=score(),bn=BANNED.find(x=>x.id===c.id),name=c.row?c.row.name:(bn&&bn.name)||c.id;
   let html=`<div class="stick row"><div><b>${esc(name)}</b> · <b class="big">${s.score}</b> điểm · ${s.answered} câu đã làm${c.dirty?' · <span style="color:var(--gilt2)">chưa lưu</span>':''}</div>
-   <div class="row" style="margin-left:auto"><label class="muted" style="color:#d9d0bd"><input type="checkbox" id="onlyBad"> Chỉ hiện câu sai</label><button class="btn sm" id="save" ${c.dirty?'':'disabled'}>Lưu chấm lại</button><button class="btn sm alt" style="color:#f4ecdb;border-color:#f4ecdb" id="reset">Cho làm lại từ đầu</button><button class="btn sm red" id="del">Xoá & chặn</button></div></div>`;
+   <div class="row" style="margin-left:auto"><label class="muted" style="color:#d9d0bd"><input type="checkbox" id="onlyBad"> Chỉ hiện câu sai</label><button class="btn sm" id="save" ${c.dirty?'':'disabled'}>Lưu chấm lại</button><button class="btn sm alt" style="color:#f4ecdb;border-color:#f4ecdb" id="reset" title="Giữ tên trên bảng, xoá bài làm, điểm về 0">Cho làm lại từ đầu</button><button class="btn sm red" id="del" title="Xoá khỏi bảng xếp hạng và xoá bài làm; em vẫn vào làm lại được">Xoá học sinh</button><button class="btn sm alt" style="color:#f1a0a0;border-color:#f1a0a0" id="ban" title="Dùng cho tên giả: ẩn khỏi bảng xếp hạng, không cho gửi điểm nữa">${BANNED.some(x=>x.id===c.id)?'Bỏ chặn':'Chặn'}</button></div></div>`;
   let any=false;
   for(const sec of SECS){
     if(sec.link){
@@ -206,7 +216,7 @@ function render(){
   $('#onlyBad').onchange=ev=>{CUR.onlyBad=ev.target.checked;$('#detail').classList.toggle('hide-ok',CUR.onlyBad)};
   $$('.ov button').forEach(b=>b.onclick=()=>{const key=b.closest('.ov').dataset.key;if(b.dataset.v==='')delete CUR.ov[key];else CUR.ov[key]=+b.dataset.v;CUR.dirty=true;const y=scrollY;render();scrollTo(0,y)});
   $$('textarea[data-note]').forEach(t=>t.oninput=()=>{const id=t.dataset.note;if(t.value.trim())CUR.notes[id]=t.value;else delete CUR.notes[id];CUR.dirty=true;$('#save').disabled=false});
-  $('#save').onclick=save;$('#reset').onclick=resetStudent;$('#del').onclick=delStudent;
+  $('#save').onclick=save;$('#reset').onclick=resetStudent;$('#del').onclick=delStudent;$('#ban').onclick=banStudent;
 }
 function noteBox(id){return `<div style="margin-top:8px"><div class="muted">Nhận xét cho học sinh (hiện trong bài của em):</div><textarea data-note="${esc(id)}" placeholder="Ví dụ: Câu 3 em viết đúng ý, cô chấm đúng.">${esc(CUR.notes[id]||'')}</textarea></div>`}
 async function save(){
@@ -225,12 +235,22 @@ async function resetStudent(){
     if(CUR.row)await F.updateDoc(D('u1_board',CUR.id),{score:0,answered:0,done:0});
     loadAll();open(CUR.id)}catch(e){alert('Chưa làm được: '+(e.code||e.message))}
 }
+/* Xoá: bỏ khỏi bảng + xoá bài làm; lần tới em mở trang, bài trên máy cũng bị xoá (em làm lại từ đầu) */
+async function removeOne(id){
+  await F.setDoc(D('u1_review',id),{ov:{},notes:{},resetAt:Date.now(),updated:F.serverTimestamp()});
+  await Promise.all([F.deleteDoc(D('u1_board',id)),F.deleteDoc(D('u1_progress',id))]);
+}
 async function delStudent(){
   const name=CUR.row?CUR.row.name:CUR.id;
-  if(!confirm(`Xoá "${name}" khỏi bảng xếp hạng và chặn tài khoản này gửi điểm tiếp? (Có thể bỏ chặn sau.)`))return;
-  try{await F.setDoc(D('u1_banned',CUR.id),{name,at:F.serverTimestamp()});
-    await Promise.all([F.deleteDoc(D('u1_board',CUR.id)),F.deleteDoc(D('u1_progress',CUR.id)),F.deleteDoc(D('u1_review',CUR.id))]);
-    CUR=null;loadAll()}catch(e){alert('Chưa xoá được: '+(e.code||e.message))}
+  if(!confirm(`Xoá "${name}" khỏi bảng xếp hạng và xoá bài làm của em? (Không chặn: em vẫn vào làm lại từ đầu được.)`))return;
+  try{await removeOne(CUR.id);CUR=null;loadAll()}catch(e){alert('Chưa xoá được: '+(e.code||e.message))}
+}
+/* Chặn: dành cho tên giả. Ẩn khỏi bảng, không cho gửi điểm; bài làm vẫn giữ để xem */
+async function banStudent(){
+  const name=CUR.row?CUR.row.name:(BANNED.find(x=>x.id===CUR.id)||{}).name||CUR.id;
+  if(BANNED.some(x=>x.id===CUR.id)){await F.deleteDoc(D('u1_banned',CUR.id));loadAll();return}
+  if(!confirm(`Chặn "${name}"? Tên này sẽ bị ẩn khỏi bảng xếp hạng và không gửi điểm được nữa. Bỏ chặn được ở danh sách "Đang bị chặn".`))return;
+  try{await F.setDoc(D('u1_banned',CUR.id),{name,at:F.serverTimestamp()});await F.deleteDoc(D('u1_board',CUR.id));loadAll()}catch(e){alert('Chưa chặn được: '+(e.code||e.message))}
 }
 </script>
 </body>
