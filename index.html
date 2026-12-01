@@ -112,6 +112,8 @@ table.gridt{border-collapse:collapse;margin:6px 0;width:100%;max-width:640px}
 .linkcard{display:flex;gap:16px;align-items:center;background:var(--night);color:#f4ecdb;border-radius:16px;padding:22px;flex-wrap:wrap}
 .linkcard p{flex:1;min-width:240px;margin:0;color:#d9d0bd}
 .note{font-size:13.5px;color:var(--muted)}
+.tnote{background:#fff3cf;border-left:4px solid var(--gilt);border-radius:10px;padding:10px 14px;margin:4px 0 12px;font-size:15px}
+.tov{margin-top:6px;font-size:13.5px;color:#7a5a10;background:#fff3cf;border-radius:8px;padding:4px 10px;display:inline-block}
 #acct{flex:none}
 .acct{background:var(--night2);border:1px solid #33505f;color:#f4ecdb;border-radius:999px;padding:6px 12px;font-size:13.5px;font-weight:600;white-space:nowrap;max-width:70vw;overflow:hidden;text-overflow:ellipsis}
 .acct b{color:var(--gilt2)}
@@ -180,7 +182,7 @@ function go(id,push=true){
   const s=SECS.find(x=>x.id===id);
   $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.s===id));
   if(!s||!s.link){$('#reads').classList.remove('on');$('#app').hidden=false}
-  if(id==='rank'){rankPage()}else if(!s){home()}else if(s.link){linkPage(s)}else section(s);
+  if(id==='rank'){rankPage()}else if(!s){home()}else if(s.link){linkPage(s)}else{section(s);afterRender()}
   if(push)history.replaceState(null,'','#'+id);window.scrollTo({top:0});
 }
 function secStat(s){const ex=s.ex.filter(e=>GRADED(e.type));let done=0,sc=0,tot=0;ex.forEach(e=>{const st=store.get(e.id);if(st&&st.done){const d=Object.values(st.done);if(st.checked)done++;sc+=d.filter(Boolean).length;tot+=d.length}});return {n:ex.length,done,sc,tot}}
@@ -235,7 +237,7 @@ function exHTML(e){
     btns=`${tip?`<span class="note">${tip}</span>`:''}<button class="btn alt" data-act="rest">Xem đáp án các câu còn lại</button><button class="btn alt" data-act="reset">Làm lại</button>${e.audio&&TR[e.audio]?`<button class="btn alt" data-act="trans" hidden>Xem lời thoại</button>`:''}`;
   }
   const trans=e.audio&&TR[e.audio]?`<div class="trans" id="t-${e.id}">${TR[e.audio].map(([s,t])=>`<p>${s?`<span class="sp">${esc(s)}:</span> `:''}${esc(t)}</p>`).join('')}</div>`:'';
-  return `<section class="ex" id="x-${e.id}">${head}<div class="body">${body}</div><div class="row">${btns}</div>${trans}</section>`;
+  return `<section class="ex" id="x-${e.id}">${head}${teacherNote(e.id)}<div class="body">${body}</div><div class="row">${btns}</div>${trans}</section>`;
 }
 function itemWrap(e,it,ctl,below,txt){
   const t=txt!=null?txt:esc(it.t);
@@ -436,7 +438,9 @@ const RD_TOTAL=Object.fromEntries(SECS.filter(s=>s.link).map(s=>[s.id,s.total||0
 const MAXQ=ALLEX.filter(e=>GRADED(e.type)).reduce((a,e)=>a+KEYS(e).length,0)+Object.values(RD_TOTAL).reduce((a,b)=>a+b,0);
 const ME=()=>store.get('me');
 const FIRST=()=>store.get('first')||{};
-function stats(){const f=FIRST(),v=Object.values(f);
+const REVIEW=()=>store.get('review')||{};
+/* điểm có tính phần giáo viên chấm lại (ov: {"LF5:2":1}) */
+function stats(){const f={...FIRST(),...(REVIEW().ov||{})},v=Object.values(f);
   return {score:v.filter(Boolean).length,answered:v.length,done:ALLEX.filter(e=>GRADED(e.type)&&(store.get(e.id)||{}).checked).length}}
 /* điểm thi đua = lần làm ĐẦU TIÊN của mỗi câu ("Làm lại" không cộng thêm) */
 function recordFirst(key,ok){const f=FIRST();if(key in f)return;f[key]=ok?1:0;store.set('first',f);renderAcct();syncSoon()}
@@ -483,7 +487,7 @@ async function afterLogin(me){
 function mergeProgress(json){
   let r;try{r=JSON.parse(json)}catch(e){return}
   Object.entries(r).forEach(([k,v])=>{
-    if(k==='u1:me'||k==='u1:later')return;
+    if(k==='u1:me'||k==='u1:later'||k==='u1:review'||k==='u1:resetSeen')return;
     if(k==='u1:first'){try{const a=JSON.parse(v)||{},b=JSON.parse(localStorage.getItem(k))||{};localStorage.setItem(k,JSON.stringify({...b,...a}))}catch(e){}return}
     if(localStorage.getItem(k)==null){try{localStorage.setItem(k,v)}catch(e){}}
   });
@@ -519,7 +523,7 @@ function syncSoon(){clearTimeout(syncT);syncT=setTimeout(syncNow,2500)}
 async function syncNow(){
   clearTimeout(syncT);const me=ME();
   if(!FBON||!window.FB||!FB.user||!me||!me.uid||FB.user.uid!==me.uid||me.mode==='local')return;
-  const data={};Object.keys(localStorage).filter(k=>k.startsWith('u1:')&&k!=='u1:later').forEach(k=>data[k]=localStorage.getItem(k));
+  const data={};Object.keys(localStorage).filter(k=>k.startsWith('u1:')&&!['u1:later','u1:review','u1:resetSeen'].includes(k)).forEach(k=>data[k]=localStorage.getItem(k));
   const s=stats();
   try{await FB.push(me.uid,{name:me.name,cls:me.cls||'',score:s.score,answered:Math.min(400,s.answered),done:Math.min(100,s.done),mode:me.mode},JSON.stringify(data))}catch(e){}
 }
@@ -545,7 +549,26 @@ function drawRank(){
   $('#rkRe').onclick=async()=>{await syncNow();rankPage()};
 }
 function fbReady(){return window.FB?Promise.resolve():new Promise((res,rej)=>{addEventListener('fb-ready',res,{once:true});setTimeout(()=>rej(new Error('timeout')),15000)})}
-addEventListener('fb-auth',()=>{renderAcct();syncSoon()});
+/* nhận chấm lại / nhận xét / lệnh làm lại từ đầu của giáo viên */
+async function pullReview(){
+  const me=ME();if(!FBON||!window.FB||!FB.user||!me||!me.uid||FB.user.uid!==me.uid)return;
+  let r;try{r=await FB.review(me.uid)}catch(e){return}
+  r=r||{};
+  if(r.resetAt&&r.resetAt>(store.get('resetSeen')||0)){
+    Object.keys(localStorage).filter(k=>k.startsWith('u1:')&&k!=='u1:me').forEach(k=>localStorage.removeItem(k));
+    store.set('resetSeen',r.resetAt);store.set('review',{ov:{},notes:r.notes||{}});alert('Thầy/cô đã cho bạn làm lại bài từ đầu.');location.reload();return}
+  const old=JSON.stringify(REVIEW());store.set('review',{ov:r.ov||{},notes:r.notes||{}});
+  if(old!==JSON.stringify(REVIEW())){renderAcct();syncSoon();const cur=(location.hash||'#home').slice(1);if(!SECS.find(s=>s.id===cur&&s.link))go(cur,false)}
+}
+function teacherNote(id){const n=(REVIEW().notes||{})[id];return n?`<div class="tnote"><b>💬 Nhận xét của thầy/cô</b><div>${esc(n).replace(/\n/g,'<br>')}</div></div>`:''}
+function afterRender(){
+  const ov=REVIEW().ov||{};
+  Object.entries(ov).forEach(([key,v])=>{const i=key.lastIndexOf(':'),ex=key.slice(0,i),k=key.slice(i+1);
+    const box=$(`#it-${ex}-${k} .rs`)||$(`#c-${ex}-${k} .rs`)||$(`#gw-${ex}-${k} td`);
+    if(box&&!box.querySelector('.tov'))box.insertAdjacentHTML('beforeend',`<div class="tov">✏️ Thầy/cô chấm lại: <b>${v?'Đúng':'Sai'}</b></div>`)});
+}
+addEventListener('fb-auth',()=>{renderAcct();syncSoon();pullReview()});
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pullReview()});
 renderAcct();
 welcome(false);
 
@@ -572,6 +595,7 @@ if (window.__FB) {
           F.setDoc(F.doc(db, 'u1_progress', uid), { data, updated: F.serverTimestamp() }),
         ]);
       },
+      async review(uid) { const s = await F.getDoc(F.doc(db, 'u1_review', uid)); return s.exists() ? s.data() : null; },
       async pull(uid) { const s = await F.getDoc(F.doc(db, 'u1_progress', uid)); return s.exists() ? s.data().data : null; },
       async board() {
         const q = F.query(F.collection(db, 'u1_board'), F.orderBy('score', 'desc'), F.limit(300));
