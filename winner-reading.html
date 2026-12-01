@@ -1,6 +1,34 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
+<script>/* Chế độ GIÁO VIÊN XEM BÀI (?view=1): trang học sinh đọc bài làm do trang giáo viên để sẵn trong sessionStorage
+   ('tv:data' = các khoá localStorage của học sinh, 'tv:name' = tên). Mọi thay đổi chỉ nằm trong bộ nhớ tạm,
+   không ghi vào máy, không gửi lên mạng (Firebase bị tắt). Chạy trước mọi script khác của trang. */
+(function(){
+  var q=new URLSearchParams(location.search);if(!q.has('view'))return;
+  var d={};try{d=JSON.parse(sessionStorage.getItem('tv:data')||'{}')}catch(e){}
+  var S={};
+  Object.defineProperties(S,{
+    getItem:{value:function(k){return Object.prototype.hasOwnProperty.call(S,k)?S[k]:null}},
+    setItem:{value:function(k,v){S[k]=String(v)}},
+    removeItem:{value:function(k){delete S[k]}},
+    clear:{value:function(){Object.keys(S).forEach(function(k){delete S[k]})}},
+    key:{value:function(i){return Object.keys(S)[i]||null}},
+    length:{get:function(){return Object.keys(S).length}}
+  });
+  Object.keys(d).forEach(function(k){S[k]=String(d[k])});
+  try{Object.defineProperty(window,'localStorage',{value:S,configurable:true})}catch(e){}
+  try{Object.defineProperty(window,'__FB',{get:function(){return undefined},set:function(){},configurable:false})}catch(e){}
+  window.__VIEW=sessionStorage.getItem('tv:name')||'học sinh';
+  var top=true;try{top=!(window.parent!==window&&window.parent.__VIEW)}catch(e){}
+  if(top)document.addEventListener('DOMContentLoaded',function(){
+    var b=document.createElement('div');
+    b.style.cssText='position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:99999;background:#7a2a2e;color:#fff;border-radius:999px;padding:7px 16px;font:600 13.5px system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.3);pointer-events:none;max-width:92vw;text-align:center';
+    b.textContent='👁 Đang xem bài của '+window.__VIEW+' · chỉ xem, thao tác ở đây không được lưu';
+    document.body.appendChild(b);
+  });
+})();
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Reading</title>
@@ -1673,7 +1701,7 @@ function renderPractice(){
    <div class="row" style="margin-top:18px"><button class="btn" id="submitP">Nộp bài</button><button class="btn alt" id="togPsg">${P.showPsg?'Ẩn bài đọc':'Xem bài đọc'}</button></div>`;
   renderPsg();
   $('#submitP').onclick=submitP;
-  $('#redo').onclick=()=>{P.sub=false;P.marks=null;$$('#pq input').forEach(i=>{if(i.type==='radio')i.checked=false;else i.value=''});renderPractice();window.scrollTo({top:0})};
+  $('#redo').onclick=()=>{try{if(!window.__cr&&window.parent!==window)parent.postMessage({rdRedo:1},'*')}catch(_){}P.sub=false;P.marks=null;$$('#pq input').forEach(i=>{if(i.type==='radio')i.checked=false;else i.value=''});renderPractice();window.scrollTo({top:0})};
   $('#togPsg').onclick=()=>{P.showPsg=!P.showPsg;renderPractice()};
   $$('#pq input').forEach(i=>i.addEventListener('input',palette));
   $$('#pq input[data-max]').forEach(i=>i.addEventListener('change',()=>{const all=$$(`input[name=${i.name}]:checked`);if(all.length>+i.dataset.max){i.checked=false;palette()}}));
@@ -1686,6 +1714,8 @@ function renderPractice(){
   $$('#pq input[type=text]').forEach(i=>{i.addEventListener('change',()=>liveMark(+i.id.slice(1)));i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();liveMark(+i.id.slice(1))}})});
   }
   if(window.__cr)window.__cr.practiceRendered();
+  else if(window.parent!==window&&!P.rdLoaded){P.rdLoaded=1; // bài đọc lồng trong trang unit: lấy lại câu trả lời đã lưu
+    try{const pr=parent.__rdPractice&&parent.__rdPractice(window);if(pr&&pr.marks&&Object.keys(pr.marks).length){P.marks={};restore(pr.ans||{});Object.keys(pr.marks).forEach(n=>markOne(+n,(pr.ans||{})[n]));palette();scoreBar();renderPsg()}}catch(_){}}
 }
 function renderPsg(){
   $('#psgCol').innerHTML=P.showPsg?`<div class="psg" id="psg"><h3>${esc(D.title)}</h3>${passageHTML(P.marks&&Object.keys(P.marks).length?Object.keys(P.marks).flatMap(n=>evList(+n)):null)}</div>`:'';
@@ -1716,7 +1746,7 @@ function markOne(n,u){
   if(MULTI[n])$$(`input[name=qm${MULTI[n].nums[0]}]`).forEach(i=>i.disabled=true);
   P.marks=P.marks||{};P.marks[n]=ok;
   if(window.__cr)window.__cr.mark(n,ok,u); // chế độ lớp học: lưu bài + điểm lần đầu
-  try{if(window.parent!==window)parent.postMessage({rdMark:{n,ok}},'*')}catch(_){} // báo điểm cho trang unit chứa bài đọc
+  try{if(window.parent!==window)parent.postMessage({rdMark:{n,ok,u}},'*')}catch(_){} // báo điểm cho trang unit chứa bài đọc
   return ok;
 }
 function scoreBar(){
