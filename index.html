@@ -604,7 +604,11 @@ function afterRender(){
     const box=$(`#it-${ex}-${k} .rs`)||$(`#c-${ex}-${k} .rs`)||$(`#gw-${ex}-${k} td`);
     if(box&&!box.querySelector('.tov'))box.insertAdjacentHTML('beforeend',`<div class="tov">✏️ Thầy/cô chấm lại: <b>${v?'Đúng':'Sai'}</b></div>`)});
 }
-addEventListener('fb-auth',()=>{renderAcct();syncSoon();pullReview()});
+/* vào từ trang Bài tập về nhà (cùng tên miền, đã đăng nhập): dùng luôn tên + tài khoản đó, không hỏi lại */
+function hwAdopt(){if(ME()||window.__VIEW||!window.FB||!FB.user)return false;
+  let h;try{h=JSON.parse(localStorage.getItem('hw:me'))}catch(e){}
+  if(!h||h.uid!==FB.user.uid||!h.name)return false;afterLogin({name:h.name,cls:'',mode:h.mode==='google'?'google':'anon',uid:h.uid});return true}
+addEventListener('fb-auth',()=>{if(hwAdopt())return;renderAcct();syncSoon();pullReview()});
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pullReview()});
 renderAcct();
 welcome(false);
