@@ -649,6 +649,46 @@ if (window.__FB) {
   } catch (e) { console.warn('fb init', e); }
 }
 
+/* Đếm thời gian học thật trên các trang bài (cho học sinh có tài khoản Bài tập về nhà).
+   Chỉ đếm khi tab đang hiện và có thao tác trong 90 giây gần nhất. Cứ ~60 giây cộng dồn vào
+   hw_progress/<uid>.data (JSON) → time[YYYY-MM-DD].site (giây). Trang con trong khung (iframe)
+   chỉ báo "có thao tác" lên trang cha (kit/hwping.js), trang cha mới đếm. */
+(async () => {
+  try {
+    if (window.top !== window || !window.__FB || window.__VIEW || /[?&]view=1/.test(location.search)) return;
+    const V = '10.12.2', B = `https://www.gstatic.com/firebasejs/${V}/`;
+    const { getApps } = await import(B + 'firebase-app.js');
+    let app = null;
+    for (let i = 0; i < 60 && !app; i++) { app = getApps()[0] || null; if (!app) await new Promise(r => setTimeout(r, 500)); }
+    if (!app) return;                                   // trang không dùng Firebase → không đếm
+    const A = await import(B + 'firebase-auth.js'), F = await import(B + 'firebase-firestore.js');
+    const auth = A.getAuth(app), db = F.getFirestore(app);
+    const me = () => { try { const h = JSON.parse(localStorage.getItem('hw:me')); const u = auth.currentUser; return u && h && h.uid === u.uid ? u.uid : null; } catch (e) { return null; } };
+    const day = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    let last = Date.now(), acc = 0, busy = false;
+    const act = () => { last = Date.now(); };
+    ['pointerdown', 'keydown', 'scroll', 'touchstart', 'mousemove', 'input', 'wheel'].forEach(e => addEventListener(e, act, { passive: true, capture: true }));
+    addEventListener('message', e => { if (e.data && e.data.hwAct) act(); });
+    setInterval(() => { if (document.visibilityState === 'visible' && Date.now() - last < 90000) acc += 5; }, 5000);
+    async function flush() {
+      const uid = me(); if (!uid || acc < 5 || busy) return;
+      const add = acc, k = day(); acc = 0; busy = true;
+      try {
+        await F.runTransaction(db, async tx => {
+          const ref = F.doc(db, 'hw_progress', uid), s = await tx.get(ref);
+          let d = {}; try { d = s.exists() ? JSON.parse(s.data().data) : {}; } catch (e) { d = {}; }
+          d.time = d.time || {}; d.time[k] = d.time[k] || {}; d.time[k].site = (d.time[k].site | 0) + add;
+          const cut = day(new Date(Date.now() - 70 * 864e5)); Object.keys(d.time).forEach(x => { if (x < cut) delete d.time[x]; });
+          tx.set(ref, { data: JSON.stringify(d), updated: F.serverTimestamp() });
+        });
+      } catch (e) { acc += add; } finally { busy = false; }
+    }
+    setInterval(flush, 60000);
+    addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
+    addEventListener('pagehide', flush);
+  } catch (e) { /* không làm hỏng trang bài nếu lỗi */ }
+})();
+
 </script>
 <script>/* Chặn dán / kéo thả chữ vào ô nhập câu trả lời (tránh chép từ nguồn bên ngoài).
    Nội dung bài vẫn bôi đen, sao chép, chuột phải bình thường. Ô tìm kiếm (type=search) vẫn dán được. */
