@@ -424,7 +424,7 @@ function viewAs(){
   document.body.style.overflow='hidden';
   $('#tvClose').onclick=()=>{$('#tview').remove();document.body.style.overflow=''};
 }
-function noteBox(id){return `<div style="margin-top:8px"><div class="muted">Nhận xét cho học sinh (hiện trong bài của em):</div><textarea data-note="${esc(id)}" placeholder="Ví dụ: Câu 3 em viết đúng ý, cô chấm đúng.">${esc(CUR.notes[id]||'')}</textarea></div>`}
+function noteBox(id){return `<div style="margin-top:8px"><div class="muted">Nhận xét cho học sinh (hiện trong bài của em):</div><textarea data-note="${esc(id)}" placeholder="Ví dụ: Câu 3 em viết đúng ý, thầy/cô chấm đúng.">${esc(CUR.notes[id]||'')}</textarea></div>`}
 async function save(){
   const b=$('#save');b.disabled=true;b.textContent='Đang lưu…';
   try{const s=score();
@@ -677,8 +677,8 @@ function drawHW(){
   const c=HWC.find(x=>x.code===SELC);try{localStorage.setItem('tc:cls',SELC)}catch(e){}
   TAV=(HWC.find(x=>x.tav&&x.tav.name)||{}).tav||TAV;
   const side=`<aside class="gside">
-    <div class="me"><button class="av big" id="tavBtn" title="Đổi ảnh đại diện" ${AV.attr(TAV&&TAV.av)}>${AV.inner(TAV&&TAV.av,TAV?TAV.name:'Cô')}</button>
-      <div><b>${esc(TAV?TAV.name:'Ảnh & tên của cô')}</b><small>${TAV?'Học sinh thấy cô thế này · ':'Học sinh sẽ thấy trên trang bài tập · '}<a href="#" id="tavName">${TAV?'đổi tên':'đặt ngay'}</a></small></div></div>
+    <div class="me"><button class="av big" id="tavBtn" title="Đổi ảnh đại diện" ${AV.attr(TAV&&TAV.av)}>${AV.inner(TAV&&TAV.av,TAV?TAV.name:'Thầy/cô')}</button>
+      <div><b>${esc(TAV?TAV.name:'Ảnh & tên của thầy/cô')}</b><small>${TAV?'Học sinh thấy thầy/cô thế này · ':'Học sinh sẽ thấy trên trang bài tập · '}<a href="#" id="tavName">${TAV?'đổi tên':'đặt ngay'}</a></small></div></div>
     <div class="sgrp">Lớp &amp; học sinh</div>
     ${HWC.map(x=>{const i=sideInfo(x),one=i.st.length===1,nm=one?i.st[0].name:x.name;
       return `<button class="stu ${x.code===SELC?'on':''}" data-cls="${x.code}">${one?AV.box(SAV(i.st[0].id),nm):`<div class="av">${esc(nm.slice(0,3).toUpperCase())}</div>`}
@@ -686,7 +686,7 @@ function drawHW(){
     <div class="newc"><input id="ncName" maxlength="60" placeholder="Tên lớp mới, VD: Minh Anh 1:1"><button id="ncAdd">＋ Tạo lớp</button></div>
     <p class="sidehint">Dạy 1:1: tạo mỗi em một lớp. Thanh bên sẽ hiện tên em.</p>
   </aside>`;
-  app.innerHTML=`<div class="gh">${side}<section class="gmain">${c?classMain(c):'<div class="card"><h2>Chào cô 👋</h2><p class="muted">Tạo lớp đầu tiên ở thanh bên trái, rồi tạo tài khoản cho học sinh trong lớp.</p></div>'}</section></div>`;
+  app.innerHTML=`<div class="gh">${side}<section class="gmain">${c?classMain(c):'<div class="card"><h2>Chào thầy/cô 👋</h2><p class="muted">Tạo lớp đầu tiên ở thanh bên trái, rồi tạo tài khoản cho học sinh trong lớp.</p></div>'}</section></div>`;
   bindHW(c);
 }
 function classMain(c){
@@ -717,7 +717,7 @@ function classMain(c){
   // hoạt động gần đây
   const feed=[];
   if(s){
-    if(p.timer)feed.push({at:p.timer.start,c:PFS[p.timer.pf]?PFS[p.timer.pf][1]:'#888',h:`Đang bấm giờ <b>${esc(p.timer.title)}</b> <span class="x">· ${mins(runS(p))} phút</span>`});
+    if(p.timer)feed.push({at:p.timer.start,c:PFS[p.timer.pf]?PFS[p.timer.pf][1]:'#888',h:`Đang làm <b>${esc(p.timer.title)}</b> <span class="x">· ${mins(runS(p))} phút</span>`});
     for(const [id,d] of Object.entries(p.done||{})){const a=c.assign.find(x=>x.id===id);if(a)feed.push({at:d.at,c:PFS[pfOfA(a)][1],h:`Xong <b>${esc(a.title)}</b>${d.min?` <span class="x">· ${d.min} phút</span>`:''}`})}
     for(const x of (p.ses||[])){const a=c.assign.find(y=>y.id===x.id);if(!a)continue;
       const why={limit:' · hết giờ, đã tự đóng',idle:' · không trả lời, tự dừng',cap:' · tự dừng (quá lâu)'}[x.end]||'';
@@ -766,7 +766,7 @@ function classMain(c){
     </div>
     <div class="gtwo">
       <div class="card"><div class="lbl">Hoạt động gần đây${s&&st.length>1?' · '+esc(s.name):''}</div>
-        ${feed.length?`<ul class="feed">${feed.slice(0,14).map(f=>`<li><time>${when(f.at)}</time><span class="d" style="--c:${f.c}"></span><div>${f.h}</div></li>`).join('')}</ul>`:'<p class="muted">Chưa có hoạt động. Khi em tick xong việc hoặc bấm giờ, cô sẽ thấy ở đây.</p>'}
+        ${feed.length?`<ul class="feed">${feed.slice(0,14).map(f=>`<li><time>${when(f.at)}</time><span class="d" style="--c:${f.c}"></span><div>${f.h}</div></li>`).join('')}</ul>`:'<p class="muted">Chưa có hoạt động. Khi em mở bài hoặc tick xong, thầy/cô sẽ thấy ở đây.</p>'}
         <p class="muted" style="margin:10px 0 0">Bài trên trang lớp: xem từng câu ở <a href="#cham" data-cham>Chấm bài chi tiết</a>.</p></div>
       <div class="card"><div class="lbl">Học sinh &amp; tài khoản</div>
         ${st.length?`<div style="overflow:auto"><table class="acc"><tr><th>Học sinh</th><th>Tên đăng nhập</th><th>Mật khẩu</th><th></th></tr>${st.map(x=>{const a=ACC[x.id];
@@ -786,8 +786,8 @@ function bindHW(c){
   const saveTav=async t=>{if(!HWC.length){alert('Tạo lớp trước, rồi đặt ảnh để học sinh trong lớp thấy.');return}
     await Promise.all(HWC.map(x=>F.updateDoc(D('hw_board','c_'+x.code),{tav:t})));TAV=t;HWC.forEach(x=>x.tav=t);drawHW()};
   $('#tavBtn').onclick=()=>{const nm=TAV?TAV.name:'';if(!HWC.length){alert('Tạo lớp trước, rồi đặt ảnh để học sinh trong lớp thấy.');return}
-    AV.pick(TAV&&TAV.av,nm||'Cô',async v=>{let n=nm;if(!n){n=(prompt('Học sinh sẽ gọi cô là gì? (VD: Cô Lan)','Cô ')||'').trim().slice(0,30);if(!n)throw new Error('name')}await saveTav({name:n,av:v||''})},'Ảnh đại diện của cô')};
-  $('#tavName').onclick=async e=>{e.preventDefault();const n=(prompt('Học sinh sẽ gọi cô là gì? (VD: Cô Lan)',TAV?TAV.name:'Cô ')||'').trim().slice(0,30);if(!n)return;
+    AV.pick(TAV&&TAV.av,nm||'Thầy/cô',async v=>{let n=nm;if(!n){n=(prompt('Học sinh sẽ gọi thầy/cô là gì? (VD: Cô Lan, Thầy Nam)','')||'').trim().slice(0,30);if(!n)throw new Error('name')}await saveTav({name:n,av:v||''})},'Ảnh đại diện của thầy/cô')};
+  $('#tavName').onclick=async e=>{e.preventDefault();const n=(prompt('Học sinh sẽ gọi thầy/cô là gì? (VD: Cô Lan, Thầy Nam)',TAV?TAV.name:'')||'').trim().slice(0,30);if(!n)return;
     try{await saveTav({name:n,av:(TAV&&TAV.av)||''})}catch(er){alert('Chưa lưu được: '+(er.code||er.message))}};
   $('#ncName').addEventListener('keydown',e=>{if(e.key==='Enter')$('#ncAdd').click()});
   if(!c)return;
@@ -830,7 +830,7 @@ function bindHW(c){
     b.disabled=true;err.style.color='var(--muted)';err.textContent='Đang tạo…';
     try{const uid=await mkStudent(c.code,name,user,pw);SELS=uid;
       try{await navigator.clipboard.writeText(accText({user,pw},name))}catch(e){}
-      await hwView();alert(`Đã tạo tài khoản cho ${name} và copy thông tin đăng nhập để cô gửi:\n\n${accText({user,pw},name)}`)}
+      await hwView();alert(`Đã tạo tài khoản cho ${name} và copy thông tin đăng nhập để thầy/cô gửi:\n\n${accText({user,pw},name)}`)}
     catch(e){err.style.color='var(--late)';err.textContent=accErr(e);b.disabled=false}};
   $$('[data-acopy]').forEach(b=>b.onclick=async()=>{const s=HWS.find(x=>x.id===b.dataset.acopy);
     try{await navigator.clipboard.writeText(accText(ACC[s.id],s.name));b.textContent='Đã copy ✓'}catch(e){prompt('Copy đoạn này:',accText(ACC[s.id],s.name))}});
