@@ -230,7 +230,8 @@ const V='10.12.2',B=`https://www.gstatic.com/firebasejs/${V}/`;
 const {initializeApp}=await import(B+'firebase-app.js');
 const A=await import(B+'firebase-auth.js');
 const F=await import(B+'firebase-firestore.js');
-const fbApp=initializeApp(window.__FB);const auth=A.getAuth(fbApp),db=F.getFirestore(fbApp);
+/* app tên riêng → phiên đăng nhập riêng, không bị trang học sinh (cùng tên miền) ghi đè */
+const fbApp=initializeApp(window.__FB,'teacher');const auth=A.getAuth(fbApp),db=F.getFirestore(fbApp);
 const D=(c,id)=>F.doc(db,c,id);
 
 let ME=null,BOARD=[],BANNED=[],CUR=null;
