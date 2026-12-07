@@ -595,7 +595,7 @@ const pDay=s=>{const [y,m,d]=String(s||'').split('-').map(Number);return y?new D
 const plusDays=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
 const day0=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
 const DSHORT=['CN','T2','T3','T4','T5','T6','T7'];
-const PFS={site:['Trang lớp','#ff7a4d'],ln:['Luyennoi','#6b4bd8'],im:['IELTS MATES','#2f6fd6'],wg:['Wayground','#d6457a'],doc:['File Word','#8a6d4b'],other:['Khác','#7a8a86'],own:['Em tự thêm','#1f3b36']};
+const PFS={site:['Trang lớp','#ff7a4d'],ln:['Luyennoi','#6b4bd8'],im:['IELTS MATES','#2f6fd6'],wg:['Wayground','#d6457a'],doc:['File Word','#8a6d4b'],other:['Khác','#7a8a86'],own:['Tự học','#1f3b36']};
 const pfOfA=a=>a.kind==='ext'?(PFS[a.pf]?a.pf:'other'):'site';
 const mins=s=>Math.round((s||0)/60);
 const hmTxt=s=>{const m=mins(s);return m<60?`${m}′`:`${Math.floor(m/60)}g${m%60?pad2(m%60):''}`};
@@ -706,7 +706,7 @@ function classMain(c){
   // việc trong tuần
   const inWeek=a=>a.due&&a.due>=dk[0]&&a.due<=dk[6];
   const wk=c.assign.filter(inWeek),wkDone=s?wk.filter(a=>stOf(a,s).done).length:0,wkLate=s?wk.filter(a=>stOf(a,s).k==='late').length:0;
-  const own=s?(p.own||[]).map(o=>({...o,own:true})):[];
+  const own=[];   // học sinh không tự thêm việc nữa
   const sesOf=id=>{const l=(p.ses||[]).filter(x=>x.id===id);return {sec:l.reduce((a,x)=>a+(x.sec|0),0),over:l.some(x=>x.over)}};
   const tkCard=a=>{const pf=pfOfA(a),x=stOf(a,s);
     return `<div class="tk ${x.done?'done':''}" style="--c:${PFS[pf][1]}" title="${esc(a.note||'')}"><b>${esc(a.title)}</b><div class="r"><span>${esc(PFS[pf][0])}${a.min?(a.close?' · ⏱'+a.min+'′':' · ~'+a.min+'′'):''}</span><span class="st ${x.k}">${esc(x.t)}</span></div>${sesOf(a.id).sec>=60||sesOf(a.id).over?`<div class="r"><span>⏲ đo ${mins(sesOf(a.id).sec)}′</span>${sesOf(a.id).over?'<span class="st late">quá giờ</span>':''}</div>`:''}
@@ -722,7 +722,6 @@ function classMain(c){
     for(const x of (p.ses||[])){const a=c.assign.find(y=>y.id===x.id);if(!a)continue;
       const why={limit:' · hết giờ, đã tự đóng',idle:' · không trả lời, tự dừng',cap:' · tự dừng (quá lâu)'}[x.end]||'';
       feed.push({at:x.at,c:PFS[pfOfA(a)][1],h:`Mở bài <b>${esc(a.title)}</b> <span class="x">· ${mins(x.sec)} phút (đo)${why}</span>${x.over?' <b style="color:var(--late)">· làm quá giờ</b>':''}`})}
-    for(const o of (p.own||[])){if(o.done)feed.push({at:o.done.at,c:PFS.own[1],h:`Xong việc tự thêm <b>${esc(o.title)}</b>${o.done.min?` <span class="x">· ${o.done.min} phút</span>`:''}`});else if(o.at)feed.push({at:o.at,c:PFS.own[1],h:`Tự thêm việc <b>${esc(o.title)}</b>`})}
   }
   feed.sort((a,b)=>b.at-a.at);
   const when=t=>{const d=new Date(t),k=isoDay(d);return k===tk?`${pad2(d.getHours())}:${pad2(d.getMinutes())}`:k===isoDay(plusDays(t0,-1))?'Hôm qua':`${d.getDate()}/${d.getMonth()+1}`};
