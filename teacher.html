@@ -709,7 +709,7 @@ function classMain(c){
   const own=[];   // học sinh không tự thêm việc nữa
   const sesOf=id=>{const l=(p.ses||[]).filter(x=>x.id===id);return {sec:l.reduce((a,x)=>a+(x.sec|0),0),over:l.some(x=>x.over)}};
   const tkCard=a=>{const pf=pfOfA(a),x=stOf(a,s);
-    return `<div class="tk ${x.done?'done':''}" style="--c:${PFS[pf][1]}" title="${esc(a.note||'')}"><b>${esc(a.title)}</b><div class="r"><span>${esc(PFS[pf][0])}${a.min?(a.close?' · ⏱'+a.min+'′':' · ~'+a.min+'′'):''}</span><span class="st ${x.k}">${esc(x.t)}</span></div>${sesOf(a.id).sec>=60||sesOf(a.id).over?`<div class="r"><span>⏲ đo ${mins(sesOf(a.id).sec)}′</span>${sesOf(a.id).over?'<span class="st late">quá giờ</span>':''}</div>`:''}
+    return `<div class="tk ${x.done?'done':''}" style="--c:${PFS[pf][1]}" title="${esc(a.note||'')}"><b>${esc(a.title)}</b><div class="r"><span>${esc(PFS[pf][0])}${a.min?(a.close?' · ⏱'+a.min+'′':' · '+a.min+'′'):''}</span><span class="st ${x.k}">${esc(x.t)}</span></div>${sesOf(a.id).sec>=60||sesOf(a.id).over?`<div class="r"><span>⏲ đo ${mins(sesOf(a.id).sec)}′</span>${sesOf(a.id).over?'<span class="st late">quá giờ</span>':''}</div>`:''}
       <button class="x" data-unas="${esc(a.id)}" title="Bỏ việc này">✕</button>${a.url&&pf!=='site'?`<a class="lk" href="${esc(a.url)}" target="_blank" rel="noopener" title="Mở link">↗</a>`:''}</div>`};
   const ownCard=o=>`<div class="tk ${o.done?'done':''}" style="--c:${PFS.own[1]}"><b>${esc(o.title)}</b><div class="r"><span>Em tự thêm</span><span class="st ${o.done?'ok':'no'}">${o.done?'✓'+(o.done.min?' '+o.done.min+'′':''):'Chưa'}</span></div></div>`;
   const ownDay=o=>o.done?isoDay(new Date(o.done.at)):(o.due||'');
@@ -739,7 +739,7 @@ function classMain(c){
         <button class="lnk" data-goal="${s.id}">Mục tiêu ${goal} phút/ngày · đổi</button></div>
       <div class="card"><div class="lbl">${WK?'Tuần đang xem':'Tuần này'} · ${hmTxt(weekS)}</div>
         <div class="chart">${dk.map((k,i)=>`<div class="col ${k===tk?'t':''}"><em>${dayTot[i]>=60?mins(dayTot[i])+'′':''}</em><div class="stack"><div class="fill" style="height:${Math.round(dayTot[i]*100/top)}%">${keys.filter(x=>perDay[i][x]>=30).map(x=>`<i style="flex:${perDay[i][x]};background:${PFS[x][1]}"></i>`).join('')}</div></div><small>${k===tk?'Nay':DSHORT[days[i].getDay()]}</small></div>`).join('')}</div>
-        ${s&&(measS||selfS)?`<div class="sub split">Đo khi mở bài <b>${hmTxt(measS)}</b> · tự khai khi tick <b>${hmTxt(selfS)}</b></div>`:''}
+        ${s&&measS?`<div class="sub split">Đo khi mở bài ở trang khác: <b>${hmTxt(measS)}</b></div>`:''}
         <div class="legend">${pfTot.length?pfTot.map(([k,v])=>`<span style="--c:${PFS[k][1]}"><i></i>${esc(PFS[k][0])} ${hmTxt(v)}</span>`).join(''):'<span>Chưa có giờ học trong tuần này.</span>'}</div></div>
       <div class="card"><div class="lbl">Bài tập ${WK?'tuần đang xem':'tuần này'}</div><div class="big">${wkDone}<small>/ ${wk.length} xong</small></div>
         <div class="sub">${wkLate?`<b style="color:var(--late)">${wkLate} bài trễ hạn</b>`:'Không có bài trễ'}</div>
@@ -754,8 +754,8 @@ function classMain(c){
         <input id="aTitle" maxlength="120" placeholder="Tên việc, VD: Speaking Part 2 · Describe a place" hidden>
         <input id="aUrl" maxlength="500" placeholder="Link bài (không bắt buộc)" hidden>
         <input id="aDue" type="date" value="${ADDDAY||isoDay(plusDays(t0,1))}" title="Hạn">
-        <input id="aMin" type="number" min="0" max="300" placeholder="~ phút" title="Thời gian dự kiến (phút)">
-        <label class="achk" id="aCloseW" hidden><input type="checkbox" id="aClose"> <span><b>Tự đóng khi hết giờ</b> · bài mở bằng nút "Mở bài" sẽ tự đóng sau số phút ở ô "~ phút" (cần có link)</span></label>
+        <input id="aMin" type="number" min="0" max="300" placeholder="Số phút" title="Thời gian em phải làm (phút). Em tự tick được khi làm đủ một nửa, đủ 100% thì bài tự tick.">
+        <label class="achk" id="aCloseW" hidden><input type="checkbox" id="aClose"> <span><b>Tự đóng khi hết giờ</b> · bài mở bằng nút "Mở bài" sẽ tự đóng sau số phút đã nhập (cần có link)</span></label>
         <input id="aNote" maxlength="140" placeholder="Lời nhắn (không bắt buộc)">
         <button class="btn coral" id="aAdd">Giao${st.length===1?' cho '+esc(String(s.name).trim().split(' ').pop()):st.length?' cho cả lớp':''}</button>
       </div>
@@ -813,7 +813,7 @@ function bindHW(c){
     else{const title=$('#aTitle').value.trim();if(!title){$('#aTitle').focus();return}let url=$('#aUrl').value.trim();if(url&&!/^https?:\/\//i.test(url))url='https://'+url;
       const close=$('#aClose').checked;
       if(close&&!url){alert('Bài tự đóng khi hết giờ cần có link để em mở bằng nút "Mở bài".');$('#aUrl').focus();return}
-      if(close&&!min){alert('Nhập số phút ở ô "~ phút" để làm giới hạn thời gian.');$('#aMin').focus();return}
+      if(url&&!min){alert('Nhập số phút em phải làm. Em tự tick được khi làm đủ một nửa số phút, đủ 100% thì bài tự tick.');$('#aMin').focus();return}
       a={id,kind:'ext',pf,title,url,due,min,note,...(close?{close:true}:{})}}
     $('#aAdd').disabled=true;try{await F.updateDoc(D('hw_board','c_'+c.code),{assign:F.arrayUnion(a)});ADDDAY=due;re()}catch(e){alert('Chưa giao được: '+(e.code||e.message));$('#aAdd').disabled=false}};
   $$('[data-unas]').forEach(b=>b.onclick=async e=>{e.stopPropagation();const a=c.assign.find(x=>x.id===b.dataset.unas);
