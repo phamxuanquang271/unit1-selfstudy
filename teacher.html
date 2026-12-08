@@ -675,9 +675,19 @@ async function hwView(){
 }
 const studentsOf=code=>HWS.filter(s=>s.cls===code).sort((a,b)=>String(a.name).localeCompare(String(b.name),'vi'));
 /* trạng thái một việc với một học sinh */
+/* việc 'làm trong N ngày, mỗi ngày tối thiểu X phút': giờ theo ngày của em */
+function dayAdd(k,n){const d=new Date(k+'T00:00:00');d.setDate(d.getDate()+n);return isoDay(d)}
+function dlOf(a,s){if(!(a.days>0&&a.daily>0&&a.start)||!s)return null;const p=PRG[s.id]||{},t=isoDay(day0()),need=a.daily*60;
+  const sec=k=>a.kind==='ext'?(((p.tday||{})[a.id]||{})[k]|0):((((p.lday||{})[a.lesson]||{})[k])|0);
+  const days=[...Array(a.days)].map((_,i)=>{const k=dayAdd(a.start,i),x=sec(k);return {k,s:x,ok:x>=need,past:k<t,today:k===t}});
+  return {days,need,met:days.filter(x=>x.ok).length,miss:days.filter(x=>x.past&&!x.ok).length,all:days.every(x=>x.ok)}}
 function stOf(a,s){
   if(!s)return {k:'no',t:'–'};
   const p=PRG[s.id]||{},late=a.due&&a.due<isoDay(day0());
+  const dl=dlOf(a,s);if(dl){const n=pfOfA(a)==='site'?Math.min((LPROG[a.lesson]||{})[s.id]|0,a.total|0):0,qs=pfOfA(a)!=='site'||!a.total||n>=a.total;
+    if(dl.all&&qs)return {k:'ok',t:'✓ Xong',done:true};
+    if(dl.miss)return {k:'late',t:`Thiếu ${dl.miss} ngày`};
+    return {k:dl.met?'do':'no',t:`${dl.met}/${dl.days.length} ngày`}}
   if(pfOfA(a)==='site'){const n=Math.min((LPROG[a.lesson]||{})[s.id]|0,a.total|0);
     if(a.total&&n>=a.total)return {k:'ok',t:'✓ Xong',done:true};
     return late?{k:'late',t:`Trễ · ${n}/${a.total}`}:{k:n?'do':'no',t:n?`${n}/${a.total} câu`:'Chưa'}}
@@ -727,8 +737,9 @@ function classMain(c){
   const wk=c.assign.filter(inWeek),wkDone=s?wk.filter(a=>stOf(a,s).done).length:0,wkLate=s?wk.filter(a=>stOf(a,s).k==='late').length:0;
   const own=[];   // học sinh không tự thêm việc nữa
   const sesOf=id=>{const l=(p.ses||[]).filter(x=>x.id===id);return {sec:l.reduce((a,x)=>a+(x.sec|0),0),over:l.some(x=>x.over)}};
-  const tkCard=a=>{const pf=pfOfA(a),x=stOf(a,s);
-    return `<div class="tk ${x.done?'done':''}" style="--c:${PFS[pf][1]}" title="${esc(a.note||'')}"><b>${esc(a.title)}</b><div class="r"><span>${esc(PFS[pf][0])}${a.min?(a.close?' · ⏱'+a.min+'′':' · '+a.min+'′'):''}</span><span class="st ${x.k}">${esc(x.t)}</span></div>${sesOf(a.id).sec>=60||sesOf(a.id).over?`<div class="r"><span>⏲ đo ${mins(sesOf(a.id).sec)}′</span>${sesOf(a.id).over?'<span class="st late">quá giờ</span>':''}</div>`:''}
+  const tkCard=(a,dayK)=>{const pf=pfOfA(a);let x=stOf(a,s);
+    const dl=dlOf(a,s);if(dl&&dayK){const y=dl.days.find(z=>z.k===dayK),i=dl.days.indexOf(y);if(y)x={k:y.ok?'ok':y.past?'late':y.today&&y.s?'do':'no',t:`N${i+1}/${dl.days.length} · ${Math.floor(y.s/60)}/${a.daily}′`,done:x.done}}
+    return `<div class="tk ${x.done?'done':''}" style="--c:${PFS[pf][1]}" title="${esc(a.note||'')}"><b>${esc(a.title)}</b><div class="r"><span>${esc(PFS[pf][0])}${a.days>0&&a.daily?` · ${a.daily}′/ngày`:a.min?(a.close?' · ⏱'+a.min+'′':' · '+a.min+'′'):''}</span><span class="st ${x.k}">${esc(x.t)}</span></div>${sesOf(a.id).sec>=60||sesOf(a.id).over?`<div class="r"><span>⏲ đo ${mins(sesOf(a.id).sec)}′</span>${sesOf(a.id).over?'<span class="st late">quá giờ</span>':''}</div>`:''}
       <button class="x" data-unas="${esc(a.id)}" title="Bỏ việc này">✕</button>${a.url&&pf!=='site'?`<a class="lk" href="${esc(a.url)}" target="_blank" rel="noopener" title="Mở link">↗</a>`:''}</div>`};
   const ownCard=o=>`<div class="tk ${o.done?'done':''}" style="--c:${PFS.own[1]}"><b>${esc(o.title)}</b><div class="r"><span>Em tự thêm</span><span class="st ${o.done?'ok':'no'}">${o.done?'✓'+(o.done.min?' '+o.done.min+'′':''):'Chưa'}</span></div></div>`;
   const ownDay=o=>o.done?isoDay(new Date(o.done.at)):(o.due||'');
@@ -787,7 +798,10 @@ function classMain(c){
         <select id="aLes">${LESSONS.map(l=>`<option value="${l.id}">${esc(l.title)} (${LMETA[l.id].total} câu)</option>`).join('')}</select>
         <input id="aTitle" maxlength="120" placeholder="Tên việc, VD: Speaking Part 2 · Describe a place" hidden>
         <input id="aUrl" maxlength="500" placeholder="Link bài (không bắt buộc)" hidden>
+        <select id="aMode" title="Kiểu hạn"><option value="due">Hạn nộp</option><option value="days">Làm trong nhiều ngày</option></select>
         <input id="aDue" type="date" value="${ADDDAY||isoDay(plusDays(t0,1))}" title="Hạn">
+        <input id="aDays" type="number" min="1" max="60" placeholder="Số ngày" title="Làm trong bao nhiêu ngày (tính từ ngày bắt đầu)" hidden>
+        <input id="aDaily" type="number" min="5" max="300" placeholder="Phút/ngày" title="Mỗi ngày tối thiểu bao nhiêu phút" hidden>
         <input id="aMin" type="number" min="0" max="300" placeholder="Số phút" title="Thời gian em phải làm (phút). Em tự tick được khi làm đủ một nửa, đủ 100% thì bài tự tick.">
         <label class="achk" id="aCloseW" hidden><input type="checkbox" id="aClose"> <span><b>Tự đóng khi hết giờ</b> · bài mở bằng nút "Mở bài" sẽ tự đóng sau số phút đã nhập (cần có link)</span></label>
         <input id="aNote" maxlength="140" placeholder="Lời nhắn (không bắt buộc)">
@@ -795,7 +809,7 @@ function classMain(c){
       </div>
       ${nodue.length?`<div class="nodue"><span class="muted">Không có hạn:</span>${nodue.map(tkCard).join('')}</div>`:''}
       <div class="board">${days.map((d,i)=>`<div class="day ${dk[i]===tk?'today':''}"><h3>${dk[i]===tk?'Hôm nay':DSHORT[d.getDay()]} <span>${d.getDate()}/${d.getMonth()+1}</span></h3>
-        ${c.assign.filter(a=>a.due===dk[i]).map(tkCard).join('')}${own.filter(o=>ownDay(o)===dk[i]).map(ownCard).join('')}
+        ${c.assign.filter(a=>a.days>0&&a.start?(dk[i]>=a.start&&dk[i]<=a.due):a.due===dk[i]).map(a=>tkCard(a,dk[i])).join('')}${own.filter(o=>ownDay(o)===dk[i]).map(ownCard).join('')}
         <button class="plus" data-day="${dk[i]}" title="Giao việc vào ngày này">＋</button></div>`).join('')}</div>
     </div>
     <div class="gtwo">
@@ -836,19 +850,27 @@ function bindHW(c){
     const v=parseInt(prompt(`Mục tiêu học mỗi ngày của ${s.name} (phút):`,cur),10);if(!v||v<5||v>600)return;
     try{await F.setDoc(D('hw_review',s.id),{goal:v},{merge:true});re()}catch(e){alert('Chưa lưu được: '+(e.code||e.message))}};
   // thêm việc
-  const sync=()=>{const site=$('#aPf').value==='site';$('#aLes').hidden=!site;$('#aTitle').hidden=site;$('#aUrl').hidden=site;$('#aCloseW').hidden=site};
+  const sync=()=>{const site=$('#aPf').value==='site',dm=$('#aMode').value==='days';$('#aLes').hidden=!site;$('#aTitle').hidden=site;$('#aUrl').hidden=site;$('#aCloseW').hidden=site||dm;
+    $('#aDays').hidden=$('#aDaily').hidden=!dm;$('#aMin').hidden=dm;$('#aDue').title=dm?'Ngày bắt đầu':'Hạn'};
+  $('#aMode').onchange=()=>{sync();if($('#aMode').value==='days')$('#aDays').focus()};
   $('#aPf').onchange=()=>{sync();if($('#aPf').value!=='site')$('#aTitle').focus()};sync();
   $$('[data-day]').forEach(b=>b.onclick=()=>{ADDDAY=b.dataset.day;$('#aDue').value=ADDDAY;$('#adder').scrollIntoView({behavior:'smooth',block:'center'});
     ($('#aPf').value==='site'?$('#aLes'):$('#aTitle')).focus();$('#adder').classList.add('flash');setTimeout(()=>$('#adder').classList.remove('flash'),900)});
-  $('#aAdd').onclick=async()=>{const pf=$('#aPf').value,due=$('#aDue').value||'',min=Math.max(0,Math.min(300,parseInt($('#aMin').value,10)||0)),note=$('#aNote').value.trim(),id=Date.now().toString(36);
+  $('#aAdd').onclick=async()=>{const pf=$('#aPf').value,dm=$('#aMode').value==='days',note=$('#aNote').value.trim(),id=Date.now().toString(36);
+    let due=$('#aDue').value||'',min=Math.max(0,Math.min(300,parseInt($('#aMin').value,10)||0)),plan={};
+    if(dm){const days=parseInt($('#aDays').value,10)||0,daily=parseInt($('#aDaily').value,10)||0;
+      if(!due){alert('Chọn ngày bắt đầu.');$('#aDue').focus();return}
+      if(days<1||days>60){alert('Nhập số ngày (1–60).');$('#aDays').focus();return}
+      if(daily<5||daily>300){alert('Nhập số phút tối thiểu mỗi ngày (5–300).');$('#aDaily').focus();return}
+      plan={start:due,days,daily};due=dayAdd(due,days-1);min=Math.min(300,days*daily)}
     let a;
-    if(pf==='site'){const lid=$('#aLes').value,m=LMETA[lid];a={id,lesson:lid,kind:m.kind,title:m.title,url:m.url,total:m.total,due,min,note};
+    if(pf==='site'){const lid=$('#aLes').value,m=LMETA[lid];a={id,lesson:lid,kind:m.kind,title:m.title,url:m.url,total:m.total,due,min,note,...plan};
       if(c.assign.some(x=>x.lesson===lid&&x.kind!=='ext')&&!confirm('Lớp này đã được giao bài này rồi. Vẫn giao thêm lần nữa?'))return}
     else{const title=$('#aTitle').value.trim();if(!title){$('#aTitle').focus();return}let url=$('#aUrl').value.trim();if(url&&!/^https?:\/\//i.test(url))url='https://'+url;
       const close=$('#aClose').checked;
-      if(close&&!url){alert('Bài tự đóng khi hết giờ cần có link để em mở bằng nút "Mở bài".');$('#aUrl').focus();return}
-      if(url&&!min){alert('Nhập số phút em phải làm. Em tự tick được khi làm đủ một nửa số phút, đủ 100% thì bài tự tick.');$('#aMin').focus();return}
-      a={id,kind:'ext',pf,title,url,due,min,note,...(close?{close:true}:{})}}
+      if(close&&!url&&!dm){alert('Bài tự đóng khi hết giờ cần có link để em mở bằng nút "Mở bài".');$('#aUrl').focus();return}
+      if(url&&!min&&!dm){alert('Nhập số phút em phải làm. Em tự tick được khi làm đủ một nửa số phút, đủ 100% thì bài tự tick.');$('#aMin').focus();return}
+      a={id,kind:'ext',pf,title,url,due,min,note,...plan,...(close&&!dm?{close:true}:{})}}
     $('#aAdd').disabled=true;try{await F.updateDoc(D('hw_board','c_'+c.code),{assign:F.arrayUnion(a)});ADDDAY=due;re()}catch(e){alert('Chưa giao được: '+(e.code||e.message));$('#aAdd').disabled=false}};
   $$('[data-unas]').forEach(b=>b.onclick=async e=>{e.stopPropagation();const a=c.assign.find(x=>x.id===b.dataset.unas);
     if(!confirm(`Bỏ "${a.title}" khỏi danh sách bài tập? (Bài làm và giờ học của học sinh vẫn giữ.)`))return;
