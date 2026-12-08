@@ -838,10 +838,10 @@ function classMain(c){
   const link=HW_URL+'?c='+c.code;
   return `<div class="gtop">
       ${s?AV.box(SAV(s.id),s.name,'bigav'):`<div class="bigav">${esc(c.name.slice(0,1).toUpperCase())}</div>`}
-      <div><h1>${esc(st.length===1?s.name:c.name)}</h1><div class="muted">${st.length===1?esc(c.name)+' · ':''}Mã lớp <code>${c.code}</code> · ${st.length} học sinh${acc?` · tài khoản <b>${esc(acc.user)}</b>`:''}</div></div>
+      <div><h1>${esc(c.name)}</h1><div class="muted">Mã lớp <code>${c.code}</code> · ${st.length} học sinh${acc?` · tài khoản <b>${esc(acc.user)}</b>`:''}</div></div>
       <div class="gacts"><button class="btn sm alt" data-ren>Đổi tên lớp</button><button class="btn sm alt" data-copy="${esc(link)}">Copy link vào lớp</button><button class="btn sm red" data-del>Xoá lớp</button></div>
     </div>
-    ${st.length>1?`<div class="schips">${st.map(x=>`<button class="${x.id===SELS?'on':''}" data-sel="${x.id}">${AV.box(SAV(x.id),x.name,'cav')}${esc(x.name)}</button>`).join('')}</div>`:''}
+    ${st.length?`<div class="schips">${st.map(x=>`<button class="${x.id===SELS?'on':''}" data-sel="${x.id}">${AV.box(SAV(x.id),x.name,'cav')}${esc(x.name)}</button>`).join('')}</div>`:''}
     ${s?`<div class="gstats">
       <div class="card"><div class="lbl">Hôm nay</div><div class="big">${mins(todayS)}<small>/ ${goal} phút</small></div><div class="meter"><i style="width:${Math.min(100,Math.round(mins(todayS)*100/goal))}%"></i></div>
         <div class="sub">${lastUp?`Cập nhật ${when(lastUp.getTime())}`:'Chưa có dữ liệu giờ học'}${streak>1?` · 🔥 ${streak} ngày liên tục`:''}</div>
