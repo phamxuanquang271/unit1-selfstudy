@@ -191,6 +191,16 @@ main:has(.gh){max-width:none;padding:0}
 .tk .lk{right:22px}
 .tk:hover .x,.tk:hover .lk{opacity:1}.tk .x:hover{color:var(--late)}
 .tk.done{opacity:.7}
+.tk[data-edit]{cursor:pointer}.tk[data-edit]:hover{box-shadow:0 0 0 2px var(--c) inset}
+.edov{position:fixed;inset:0;z-index:100;background:rgba(20,40,36,.45);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:40px 14px}
+.edbox{background:#fff;border-radius:20px;padding:20px 22px;width:min(520px,100%);box-shadow:0 30px 80px rgba(0,0,0,.3)}
+.edbox h3{margin:0 0 12px;font-size:20px}
+.edbox label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--muted);margin-bottom:10px}
+.edbox label[hidden]{display:none}
+.edbox input,.edbox select{font:inherit;font-size:15px;font-weight:500;color:var(--ink);padding:9px 11px;border:1.5px solid var(--line);border-radius:11px;background:#fbf9f5}
+.edbox .achk{flex-direction:row;align-items:center;font-weight:500;color:var(--ink)}
+.edrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
+.edact{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
 .st{font-weight:700;border-radius:999px;padding:0 7px}
 .st.ok{background:var(--ok-bg);color:var(--ok)}.st.late{background:var(--bad-bg);color:var(--late)}.st.do{background:#fff0ea;color:#b8481f}.st.no{background:var(--soft);color:var(--muted)}
 .plus{border:1.5px dashed #d6ccbb;background:transparent;border-radius:12px;padding:6px;color:var(--muted);font-weight:600;margin-top:auto}
@@ -681,6 +691,39 @@ function dlOf(a,s){if(!(a.days>0&&a.daily>0&&a.start)||!s)return null;const p=PR
   const sec=k=>a.kind==='ext'?(((p.tday||{})[a.id]||{})[k]|0):((((p.lday||{})[a.lesson]||{})[k])|0);
   const days=[...Array(a.days)].map((_,i)=>{const k=dayAdd(a.start,i),x=sec(k);return {k,s:x,ok:x>=need,past:k<t,today:k===t}});
   return {days,need,met:days.filter(x=>x.ok).length,miss:days.filter(x=>x.past&&!x.ok).length,all:days.every(x=>x.ok)}}
+function editAssign(c,a,re){
+  const site=pfOfA(a)==='site',dm=a.days>0&&a.daily>0&&a.start;
+  const ov=document.createElement('div');ov.className='edov';
+  ov.innerHTML=`<div class="edbox"><h3>Sửa việc đã giao</h3>
+    ${site?`<p class="muted" style="margin:0 0 10px"><b>${esc(a.title)}</b> · ${a.total} câu</p>`:`<label>Tên việc<input id="eTitle" maxlength="120" value="${esc(a.title)}"></label>
+    <label>Link bài<input id="eUrl" maxlength="500" value="${esc(a.url||'')}" placeholder="không bắt buộc"></label>`}
+    <label>Kiểu hạn<select id="eMode"><option value="due" ${dm?'':'selected'}>Hạn nộp</option><option value="days" ${dm?'selected':''}>Làm trong nhiều ngày</option></select></label>
+    <div class="edrow"><label><span id="eDueL">${dm?'Ngày bắt đầu':'Hạn'}</span><input id="eDue" type="date" value="${esc(dm?a.start:(a.due||''))}"></label>
+      <label class="eDm">Số ngày<input id="eDays" type="number" min="1" max="60" value="${dm?a.days:''}"></label>
+      <label class="eDm">Phút/ngày<input id="eDaily" type="number" min="5" max="300" value="${dm?a.daily:''}"></label>
+      <label class="eDu">Số phút<input id="eMin" type="number" min="0" max="300" value="${a.min||''}"></label></div>
+    ${!site?`<label class="achk eDu"><input type="checkbox" id="eClose" ${a.close?'checked':''}> <span><b>Tự đóng khi hết giờ</b> (cần có link)</span></label>`:''}
+    <label>Lời nhắn<input id="eNote" maxlength="140" value="${esc(a.note||'')}" placeholder="không bắt buộc"></label>
+    <div class="edact"><button class="btn alt" id="eCancel">Huỷ</button><button class="btn coral" id="eSave">Lưu thay đổi</button></div></div>`;
+  document.body.appendChild(ov);
+  const q=x=>ov.querySelector(x),sync=()=>{const d=q('#eMode').value==='days';ov.querySelectorAll('.eDm').forEach(x=>x.hidden=!d);ov.querySelectorAll('.eDu').forEach(x=>x.hidden=d);q('#eDueL').textContent=d?'Ngày bắt đầu':'Hạn'};
+  q('#eMode').onchange=sync;sync();
+  const close=()=>ov.remove();q('#eCancel').onclick=close;ov.onclick=e=>{if(e.target===ov)close()};
+  q('#eSave').onclick=async()=>{
+    const d=q('#eMode').value==='days',b={...a};delete b.start;delete b.days;delete b.daily;
+    let due=q('#eDue').value||'',min=Math.max(0,Math.min(300,parseInt(q('#eMin').value,10)||0));
+    if(!site){const t=q('#eTitle').value.trim();if(!t){q('#eTitle').focus();return}b.title=t;let u=q('#eUrl').value.trim();if(u&&!/^https?:\/\//i.test(u))u='https://'+u;b.url=u;
+      const cl=q('#eClose')&&q('#eClose').checked&&!d;if(cl&&!u){alert('Bài tự đóng khi hết giờ cần có link.');return}if(cl)b.close=true;else delete b.close}
+    if(d){const days=parseInt(q('#eDays').value,10)||0,daily=parseInt(q('#eDaily').value,10)||0;
+      if(!due){alert('Chọn ngày bắt đầu.');return}if(days<1||days>60){alert('Nhập số ngày (1–60).');return}if(daily<5||daily>300){alert('Nhập số phút mỗi ngày (5–300).');return}
+      Object.assign(b,{start:due,days,daily});due=dayAdd(due,days-1);min=Math.min(300,days*daily)}
+    else if(!site&&b.url&&!min){alert('Nhập số phút em phải làm.');q('#eMin').focus();return}
+    b.due=due;b.min=min;b.note=q('#eNote').value.trim();
+    q('#eSave').disabled=true;
+    try{const cur=(await F.getDoc(D('hw_board','c_'+c.code))).data().assign||[];  // lấy danh sách mới nhất rồi thay đúng việc này
+      await F.updateDoc(D('hw_board','c_'+c.code),{assign:cur.map(x=>x.id===a.id?b:x)});close();re()}
+    catch(e){alert('Chưa lưu được: '+(e.code||e.message));q('#eSave').disabled=false}};
+}
 function stOf(a,s){
   if(!s)return {k:'no',t:'–'};
   const p=PRG[s.id]||{},late=a.due&&a.due<isoDay(day0());
@@ -739,7 +782,7 @@ function classMain(c){
   const sesOf=id=>{const l=(p.ses||[]).filter(x=>x.id===id);return {sec:l.reduce((a,x)=>a+(x.sec|0),0),over:l.some(x=>x.over)}};
   const tkCard=(a,dayK)=>{const pf=pfOfA(a);let x=stOf(a,s);
     const dl=dlOf(a,s);if(dl&&dayK){const y=dl.days.find(z=>z.k===dayK),i=dl.days.indexOf(y);if(y)x={k:y.ok?'ok':y.past?'late':y.today&&y.s?'do':'no',t:`N${i+1}/${dl.days.length} · ${Math.floor(y.s/60)}/${a.daily}′`,done:x.done}}
-    return `<div class="tk ${x.done?'done':''}" style="--c:${PFS[pf][1]}" title="${esc(a.note||'')}"><b>${esc(a.title)}</b><div class="r"><span>${esc(PFS[pf][0])}${a.days>0&&a.daily?` · ${a.daily}′/ngày`:a.min?(a.close?' · ⏱'+a.min+'′':' · '+a.min+'′'):''}</span><span class="st ${x.k}">${esc(x.t)}</span></div>${sesOf(a.id).sec>=60||sesOf(a.id).over?`<div class="r"><span>⏲ đo ${mins(sesOf(a.id).sec)}′</span>${sesOf(a.id).over?'<span class="st late">quá giờ</span>':''}</div>`:''}
+    return `<div class="tk ${x.done?'done':''}" style="--c:${PFS[pf][1]}" data-edit="${esc(a.id)}" title="Bấm để sửa${a.note?' · '+esc(a.note):''}"><b>${esc(a.title)}</b><div class="r"><span>${esc(PFS[pf][0])}${a.days>0&&a.daily?` · ${a.daily}′/ngày`:a.min?(a.close?' · ⏱'+a.min+'′':' · '+a.min+'′'):''}</span><span class="st ${x.k}">${esc(x.t)}</span></div>${sesOf(a.id).sec>=60||sesOf(a.id).over?`<div class="r"><span>⏲ đo ${mins(sesOf(a.id).sec)}′</span>${sesOf(a.id).over?'<span class="st late">quá giờ</span>':''}</div>`:''}
       <button class="x" data-unas="${esc(a.id)}" title="Bỏ việc này">✕</button>${a.url&&pf!=='site'?`<a class="lk" href="${esc(a.url)}" target="_blank" rel="noopener" title="Mở link">↗</a>`:''}</div>`};
   const ownCard=o=>`<div class="tk ${o.done?'done':''}" style="--c:${PFS.own[1]}"><b>${esc(o.title)}</b><div class="r"><span>Em tự thêm</span><span class="st ${o.done?'ok':'no'}">${o.done?'✓'+(o.done.min?' '+o.done.min+'′':''):'Chưa'}</span></div></div>`;
   const ownDay=o=>o.done?isoDay(new Date(o.done.at)):(o.due||'');
@@ -872,6 +915,8 @@ function bindHW(c){
       if(url&&!min&&!dm){alert('Nhập số phút em phải làm. Em tự tick được khi làm đủ một nửa số phút, đủ 100% thì bài tự tick.');$('#aMin').focus();return}
       a={id,kind:'ext',pf,title,url,due,min,note,...plan,...(close&&!dm?{close:true}:{})}}
     $('#aAdd').disabled=true;try{await F.updateDoc(D('hw_board','c_'+c.code),{assign:F.arrayUnion(a)});ADDDAY=due;re()}catch(e){alert('Chưa giao được: '+(e.code||e.message));$('#aAdd').disabled=false}};
+  // sửa việc đã giao
+  $$('[data-edit]').forEach(el=>el.onclick=e=>{if(e.target.closest('[data-unas],.lk'))return;const a=c.assign.find(x=>x.id===el.dataset.edit);if(a)editAssign(c,a,re)});
   $$('[data-unas]').forEach(b=>b.onclick=async e=>{e.stopPropagation();const a=c.assign.find(x=>x.id===b.dataset.unas);
     if(!confirm(`Bỏ "${a.title}" khỏi danh sách bài tập? (Bài làm và giờ học của học sinh vẫn giữ.)`))return;
     await F.updateDoc(D('hw_board','c_'+c.code),{assign:c.assign.filter(x=>x.id!==a.id)});re()});
