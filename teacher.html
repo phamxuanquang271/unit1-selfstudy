@@ -1049,6 +1049,46 @@ window.PET = (function () {
   return { K, state, svg, cardHTML, bind, pick, grew, mini, desc, buddy };
 })();
 
+window.__AIK="N3A2MzltZmJZRW1EUGRCdWMyZlcwV2N5WUYzYnlkR1dnOWdVU3dMYUp2WDhEUUU5TmJndF9rc2cKeDZFSTl2aHA2YUhsMDNHN1p0QlIxR015WUYzYnlkR1dzeDByYmhyelFER2o3YkZyUGN1Y19rc2cKZzVGbVZ2dVg1U1NEYVpHaFc2OU9tenR5WUYzYnlkR1c3eWZjcGtzY05xQmNMSDJ2N0tUd19rc2c=";
+/* Nhiều khoá Groq dùng luân phiên (kit/groq.key: mỗi dòng một khoá, dòng bắt đầu bằng # bỏ qua).
+   window.__AIK = các khoá nối bằng xuống dòng, đảo ngược + base64 (build.py / build_unit.py nhúng vào).
+   window.AIF(url, init): như fetch, tự gắn khoá. Mỗi lượt gọi dùng khoá kế tiếp (mỗi máy bắt đầu ở một khoá ngẫu nhiên
+   để chia đều cho cả lớp). Khoá bị 429 (hết lượt) thì nghỉ theo retry-after; khoá bị 401/403 (sai / đã xoá) nghỉ 1 giờ;
+   rồi thử ngay khoá khác. Thời gian nghỉ lưu ở localStorage 'aik:cd' để các tab và các bài khác trên máy cùng biết. */
+(function(){
+  let KEYS=[];
+  try{KEYS=atob(window.__AIK||'').split('').reverse().join('').split(/\r?\n/).map(s=>s.trim()).filter(s=>s&&s[0]!=='#')}catch(e){}
+  const id=k=>k.slice(-6);
+  const cdGet=()=>{try{return JSON.parse(localStorage.getItem('aik:cd'))||{}}catch(e){return {}}};
+  const cdSet=(k,ms)=>{try{const c=cdGet(),now=Date.now();Object.keys(c).forEach(x=>{if(c[x]<now)delete c[x]});c[id(k)]=now+ms;localStorage.setItem('aik:cd',JSON.stringify(c))}catch(e){}};
+  let next=KEYS.length?Math.floor(Math.random()*KEYS.length):0;
+  const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  async function AIF(url,init){
+    if(!KEYS.length)throw new Error('no key');
+    let last=null;
+    for(let round=0;round<2;round++){
+      const cd=cdGet(),now=Date.now(),order=[];
+      for(let i=0;i<KEYS.length;i++)order.push(KEYS[(next+i)%KEYS.length]);
+      next=(next+1)%KEYS.length;
+      const free=order.filter(k=>!(cd[id(k)]>now));
+      for(const k of free){
+        const h=new Headers((init&&init.headers)||{});h.set('Authorization','Bearer '+k);
+        const res=await fetch(url,{...init,headers:h});
+        if(res.status===429){const ra=parseFloat(res.headers.get('retry-after'));cdSet(k,(isFinite(ra)&&ra>0?ra:20)*1000);last=res;continue}
+        if(res.status===401||res.status===403){cdSet(k,3600e3);last=res;continue}
+        return res;
+      }
+      // mọi khoá đang nghỉ: chờ khoá sớm rảnh nhất nếu không quá 20 giây, rồi thử thêm một vòng
+      const soon=Math.min(...KEYS.map(k=>(cdGet()[id(k)]||0)))-Date.now();
+      if(round||soon>20000||(init&&init.signal&&init.signal.aborted))break;
+      await wait(Math.max(300,soon));
+    }
+    if(last)return last;
+    throw new Error('all keys cooling down');
+  }
+  window.AIF=AIF;window.AIF.count=KEYS.length;
+})();
+
 /* ===== GÓC HỌC · LỚP, BÀI TẬP & THỜI GIAN HỌC (chèn vào cuối module của teacher.html) =====
    hw_board/c_<MÃ> = lớp {name, assign:[…], created}. Mỗi việc trong assign:
      bài trên trang lớp {id, lesson, kind:'unit'|'reading', title, url, total, due, min, note}
@@ -1111,6 +1151,7 @@ const accText=(a,name)=>`Bài tập về nhà — ${name}\nTrang: ${HW_URL}\nTê
  A.onAuthStateChanged(auth,()=>setTimeout(sync,0));}
 
 let TAV=null;const SAV=id=>(PRG[id]||{}).av||'';
+let HWB=[];   // kho bộ từ / bộ câu (teacher-bank.js)
 let HWC=[],HWS=[],ACC={},PRG={},PRGT={},LPROG={},SELC=localStorage.getItem('tc:cls')||'',SELS='',WK=0,ADDDAY='';
 async function hwView(){
   if(location.hash==='#cham')history.replaceState(null,'',location.pathname+location.search);
@@ -1119,7 +1160,8 @@ async function hwView(){
   let docs;try{docs=(await F.getDocs(F.collection(db,'hw_board'))).docs.map(d=>({id:d.id,...d.data()}))}
   catch(e){app.innerHTML=`<div class="card">Chưa tải được: ${esc(e.code||e.message)}</div>`;return}
   HWC=docs.filter(d=>d.id.startsWith('c_')).map(d=>({...d,code:d.id.slice(2),assign:d.assign||[]})).sort((a,b)=>(b.created|0)-(a.created|0));
-  HWS=docs.filter(d=>!d.id.startsWith('c_'));
+  HWB=docs.filter(d=>d.id.startsWith('b_'));
+  HWS=docs.filter(d=>!d.id.startsWith('c_')&&!d.id.startsWith('b_'));
   ACC={};PRG={};PRGT={};LPROG={};
   const used=[...new Set(HWC.flatMap(c=>c.assign.filter(a=>a.kind!=='ext').map(a=>a.lesson)))];
   await Promise.all([
@@ -1254,7 +1296,7 @@ function classMain(c){
   // hoạt động gần đây
   const feed=[];
   function srsCard(p){
-    const S=p.srs||{},ks=Object.keys(S);if(!ks.length)return `<div class="card srsT"><div class="lbl">Ôn từ vựng</div><p class="muted" style="margin:6px 0 0">Em chưa ôn từ nào. Sổ từ (từ tự thêm + từ làm sai trong bài kiểm tra từ vựng) sẽ hiện ở ô Ôn từ trên trang Góc học của em.</p></div>`;
+    const S=p.srs||{},ks=Object.keys(S);if(!ks.length)return `<div class="card srsT"><div class="lbl">Ôn từ vựng</div><p class="muted" style="margin:6px 0 0">Em chưa ôn từ nào. Sổ từ (từ tự thêm + từ làm sai trong bài kiểm tra từ vựng) và từ trong bộ thẻ thầy/cô giao sẽ hiện ở ô Ôn từ trên trang Góc học của em.</p>${bankProgHTML(c,p)}</div>`;
     const v=ks.map(k=>S[k]),n=v.reduce((a,x)=>a+(x.n||0),0),ok=v.reduce((a,x)=>a+(x.ok||0),0),fw=v.reduce((a,x)=>a+(x.fw||0),0);
     const due=v.filter(x=>x.due<=tk).length,master=v.filter(x=>x.b>=5).length,name=k=>k.slice(k.indexOf(':')+1);
     const hard=ks.filter(k=>S[k].lap>=3).sort((a,b)=>S[b].lap-S[a].lap),L=p.srsLog||{};
@@ -1263,7 +1305,7 @@ function classMain(c){
     const days=[...Array(14)].map((_,i)=>isoDay(plusDays(t0,i-13))),mx=Math.max(1,...days.map(k=>(L[k]||{}).n||0));
     return `<div class="card srsT"><div class="lbl">Ôn từ vựng theo lịch</div>
       <div class="srsRow"><div><b>${ks.length}</b><span>từ đang ôn</span></div><div><b>${master}</b><span>đã nhớ lâu</span></div><div><b class="${due>15?'down':''}">${due}</b><span>đến hạn hôm nay</span></div><div><b>${n?Math.round(ok/n*100)+'%':'–'}</b><span>trả lời đúng</span></div>
-        <div class="sb">${days.map(k=>{const x=L[k]||{};return `<i title="${k.slice(8)}/${k.slice(5,7)}: ${x.n||0} từ" style="height:${Math.round((x.n||0)*100/mx)}%;opacity:${x.n?1:.25}"></i>`}).join('')}<small>14 ngày</small></div></div>
+        <div class="sb">${days.map(k=>{const x=L[k]||{};return `<i title="${k.slice(8)}/${k.slice(5,7)}: ${x.n||0} từ" style="height:${Math.round((x.n||0)*100/mx)}%;opacity:${x.n?1:.25}"></i>`}).join('')}<small>14 ngày</small></div></div>${bankProgHTML(c,p)}
       <div class="sub">${last?(gap===0?'Đã ôn hôm nay':gap===1?'Lần ôn gần nhất: hôm qua':`<b style="color:var(--late)">Đã ${gap} ngày chưa ôn</b>`):'Chưa ôn lần nào'}${sk>1?` · 🔥 ${sk} ngày liên tục`:''}${n>=10&&fw/n>=.25?` · <b style="color:var(--late)">Hay trả lời vội rồi sai (${fw}/${n} câu)</b>`:''}</div>
       ${hard.length?`<div class="sub">Từ hay quên: ${hard.slice(0,12).map(k=>`<span class="hw">${esc(name(k))} <small>×${S[k].lap}</small></span>`).join(' ')}</div>`:''}
       ${(()=>{const sen=ks.filter(k=>S[k].sen&&S[k].sen.x).sort((a,b)=>S[b].sen.d<S[a].sen.d?-1:1).slice(0,6);return sen.length?`<div class="sub">Câu em đặt với từ hay quên:${sen.map(k=>`<div style="margin-top:4px">${S[k].sen.p?'✓':'✗'} <b>${esc(name(k))}</b>: “${esc(S[k].sen.x)}” <small class="muted">${S[k].sen.d.slice(8)}/${S[k].sen.d.slice(5,7)}</small></div>`).join('')}</div>`:''})()}</div>`;
@@ -1283,7 +1325,7 @@ function classMain(c){
   return `<div class="gtop">
       ${s?AV.box(SAV(s.id),s.name,'bigav'):`<div class="bigav">${esc(c.name.slice(0,1).toUpperCase())}</div>`}
       <div><h1>${esc(c.name)}</h1><div class="muted">Mã lớp <code>${c.code}</code> · ${st.length} học sinh${acc?` · tài khoản <b>${esc(acc.user)}</b>`:''}${s&&window.PET&&PET.desc(p,goal)?(d=>` · Bạn nhỏ <b>${esc(d.name)}</b> (${d.kindName}, ${d.stageName.toLowerCase()}): ${d.moodText}, ${d.days} ngày được chăm`)(PET.desc(p,goal)):''}</div></div>
-      <div class="gacts"><button class="btn sm alt" data-ren>Đổi tên lớp</button><button class="btn sm alt" data-copy="${esc(link)}">Copy link vào lớp</button><button class="btn sm red" data-del>Xoá lớp</button></div>
+      <div class="gacts"><button class="btn sm" data-banks title="Bộ từ vựng và câu luyện dịch giao cho lớp">📘 Bộ từ &amp; luyện dịch${((c.vsets||[]).length+(c.tsets||[]).length)?` · ${(c.vsets||[]).length+(c.tsets||[]).length}`:''}</button><button class="btn sm alt" data-ren>Đổi tên lớp</button><button class="btn sm alt" data-copy="${esc(link)}">Copy link vào lớp</button><button class="btn sm red" data-del>Xoá lớp</button></div>
     </div>
     ${st.length?`<div class="schips">${st.map(x=>`<button class="${x.id===SELS?'on':''}" data-sel="${x.id}">${AV.box(SAV(x.id),x.name,'cav')}${esc(x.name)}${window.PET?PET.mini(PRG[x.id],(ACC[x.id]&&ACC[x.id].goal)|0||60,22):''}</button>`).join('')}</div>`:''}
     ${s?`<div class="gstats">
@@ -1297,7 +1339,7 @@ function classMain(c){
       <div class="card"><div class="lbl">Bài tập ${WK?'tuần đang xem':'tuần này'}</div><div class="big">${wkDone}<small>/ ${wk.length} xong</small></div>
         <div class="sub">${wkLate?`<b style="color:var(--late)">${wkLate} bài trễ hạn</b>`:'Không có bài trễ'}</div>
         <div class="sub">So với tuần trước: <b class="${weekS>=prevS?'up':'down'}">${weekS>=prevS?'+':'−'}${hmTxt(Math.abs(weekS-prevS))}</b> học</div></div>
-    </div>${srsCard(p)}`:`<div class="card" style="margin-bottom:14px"><b>Lớp chưa có học sinh.</b> <span class="muted">Tạo tài khoản ở mục Học sinh &amp; tài khoản phía dưới.</span></div>`}
+    </div>${srsCard(p)}${trCardHTML(c,p,t0)}`:`<div class="card" style="margin-bottom:14px"><b>Lớp chưa có học sinh.</b> <span class="muted">Tạo tài khoản ở mục Học sinh &amp; tài khoản phía dưới.</span></div>`}
     <div class="card">
       <div class="bhd"><h2>Kế hoạch tuần ${days[0].getDate()}/${days[0].getMonth()+1} – ${days[6].getDate()}/${days[6].getMonth()+1}</h2>
         <div class="wnav"><button class="btn sm alt" data-wk="-1">←</button>${WK?'<button class="btn sm alt" data-wk="0">Tuần này</button>':''}<button class="btn sm alt" data-wk="1">→</button></div></div>
@@ -1366,6 +1408,7 @@ function bindHW(c){
   $$('[data-wk]').forEach(b=>b.onclick=()=>{WK=+b.dataset.wk===0?0:WK+(+b.dataset.wk);ADDDAY='';drawHW()});
   $('[data-cham]').onclick=e=>{e.preventDefault();$('#hwNav').click()};
   const cp=$('[data-copy]');cp.onclick=()=>{navigator.clipboard.writeText(cp.dataset.copy);cp.textContent='Đã copy ✓'};
+  $('[data-banks]').onclick=()=>classBanks(c,re);
   $('[data-ren]').onclick=async()=>{const n=prompt('Tên lớp mới:',c.name);if(!n||!n.trim())return;await F.updateDoc(D('hw_board','c_'+c.code),{name:n.trim()});re()};
   $('[data-del]').onclick=async()=>{if(!confirm(`Xoá lớp "${c.name}"? Học sinh trong lớp sẽ phải nhập mã lớp khác. Bài làm và giờ học của các em vẫn giữ nguyên.`))return;
     await F.deleteDoc(D('hw_board','c_'+c.code));SELC='';re()};
@@ -1397,6 +1440,230 @@ function bindHW(c){
   $$('[data-kick]').forEach(b=>b.onclick=async()=>{const s=HWS.find(x=>x.id===b.dataset.kick);
     if(!confirm(`Cho "${s.name}" ra khỏi lớp? Em có thể vào lại bằng mã lớp.`))return;
     await F.updateDoc(D('hw_board',s.id),{cls:''});SELS='';re()});
+}
+
+/* ===== BỘ TỪ VỰNG & BỘ CÂU LUYỆN DỊCH (chèn sau teacher-hw.js, cùng module) =====
+   Kho: hw_board/b_<id> = {kind:'vocab'|'tr', title, tags:[…], items:[…], created, updated}
+     vocab: {id, w, pos, ipa, vi, en, ex, exVi}      tr: {id, en, vi, dir:'ev'|'ve'|'both', hint}
+   Lớp: hw_board/c_<MÃ> += {vsets:[id…], vnew:10, tsets:[id…], tr:{n:5, ev:3, req:true}}
+   Học sinh đọc được hw_board nên không cần đổi luật Firestore. */
+{const st=document.createElement('style');st.textContent=`
+.edbox.wide{width:min(780px,100%)}
+.edbox textarea{font:14px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink);padding:10px 12px;border:1.5px solid var(--line);border-radius:11px;background:#fbf9f5;resize:vertical;min-height:220px}
+.bkSec{border:1.5px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:14px}
+.bkSec h4{margin:0 0 2px;font-size:16px}.bkSec>p{margin:0 0 10px;font-size:13px}
+.bkList{display:flex;flex-direction:column;gap:6px;margin-bottom:10px;max-height:240px;overflow:auto}
+.bkRow{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:11px;background:#fbf9f5}
+.bkRow.on{background:#eef6f1}
+.edbox .bkRow label{flex-direction:row;align-items:center;gap:10px;margin:0;flex:1;min-width:0;color:var(--ink);font-weight:600;font-size:14px;cursor:pointer}
+.bkRow label input{width:18px;height:18px;flex:none}
+.bkRow small{color:var(--muted);font-weight:500}
+.bkTag{display:inline-block;font-size:11.5px;font-weight:600;background:#f1ece2;color:#5d574c;border-radius:999px;padding:1px 8px;margin-left:4px}
+.bkSet{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;font-size:14px;margin-top:6px}
+.bkSet input[type=number]{width:64px;font:inherit;padding:5px 8px;border:1.5px solid var(--line);border-radius:9px;background:#fbf9f5}
+.edbox .bkSet label{flex-direction:row;align-items:center;gap:6px;margin:0;font-weight:500;color:var(--ink);font-size:14px}
+.edbox .bkSet label input[type=radio]{width:auto}
+.bkTools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:-2px 0 10px}
+.bkMsg{font-size:13px;color:var(--muted)}
+.bkPrev{font-size:13px;color:var(--muted);margin:-4px 0 10px}.bkPrev b{color:var(--ink)}.bkPrev .bad{color:var(--late);font-weight:600}
+.bkSent{max-height:330px;overflow:auto;border:1.5px solid var(--line);border-radius:12px;padding:6px;margin:8px 0 10px}
+.edbox .bkSent label{flex-direction:row;align-items:flex-start;gap:8px;font-weight:500;color:var(--ink);font-size:14px;margin:0;padding:6px 8px;border-radius:9px;cursor:pointer}
+.edbox .bkSent label:hover{background:#fbf9f5}.bkSent label input{width:auto;margin-top:3px}.bkSent label small{color:var(--muted);white-space:nowrap}
+.trT .trItem{border-top:1px solid var(--line);padding:10px 0 4px;font-size:14px}
+.trT .trItem .h{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+.trT .trItem .src{margin-top:3px;color:#5d574c}.trT .trItem .ans{margin-top:3px;font-weight:600}.trT .trItem .fb{margin-top:3px;color:#5d574c;font-size:13.5px}
+.trT .sc{display:inline-flex;gap:3px}.trT .sc i{width:9px;height:9px;border-radius:50%;background:#e3dccd}.trT .sc.s3 i.on{background:#3e8e5e}.trT .sc.s2 i.on{background:#7cb342}.trT .sc.s1 i.on{background:#f5b335}.trT .sc.s0 i.on{background:#d2412f}
+.trT .dir{font-weight:700;color:var(--ink);background:#f1ece2;border-radius:6px;padding:1px 7px}
+.bkProg{margin-top:8px;font-size:13.5px}.bkProg div{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.bkProg .bar{position:relative;height:6px;border-radius:9px;background:#f1ece2;margin:4px 0 8px;overflow:hidden}.bkProg .bar i{position:absolute;left:0;top:0;bottom:0;background:#f5b335}.bkProg .bar i.k{background:#3e8e5e}
+`;document.head.appendChild(st)}
+
+const BK_WKEY=w=>String(w||'').toLowerCase().replace(/[’']/g,"'").replace(/[^a-z0-9' -]+/g,' ').replace(/\s+/g,' ').trim();
+const BK_HASH=s=>{let h=5381;for(const ch of String(s))h=((h<<5)+h+ch.charCodeAt(0))>>>0;return h.toString(36)};
+const bkOf=id=>HWB.find(b=>b.id===id);
+const bkIds=k=>HWB.filter(b=>b.kind===k).sort((a,b)=>(b.created|0)-(a.created|0));
+
+/* ---------- đọc / viết danh sách dạng chữ ---------- */
+function vocabParse(txt,meta){
+  const out=[],seen=new Set(),bad=[];
+  String(txt).split(/\r?\n/).forEach((ln,i)=>{if(!ln.trim())return;
+    const f=(ln.includes('\t')?ln.split('\t'):ln.split('|')).map(x=>x.trim());const w=f[0];if(!w)return;
+    const id=BK_WKEY(w);if(!id||seen.has(id))return;seen.add(id);
+    const m=meta[id]||{};const it={id,w,vi:f[1]||'',ex:f[2]||'',exVi:f[3]||'',pos:m.pos||'',ipa:m.ipa||'',en:m.en||''};
+    if(!it.vi)bad.push(w);out.push(it)});
+  return {items:out,bad};
+}
+const vocabText=items=>(items||[]).map(x=>[x.w,x.vi,x.ex,x.exVi].map(v=>String(v||'').replace(/[|\n]/g,' ')).join(' | ').replace(/( \| )+$/,'')).join('\n');
+const DIRP=s=>{s=String(s||'').toLowerCase().replace(/\s/g,'');return /^(ev|e-?>?v|anh-?>?việt|av)$/.test(s)?'ev':/^(ve|v-?>?e|việt-?>?anh|va)$/.test(s)?'ve':'both'};
+function trParse(txt){
+  const out=[],seen=new Set(),bad=[];
+  String(txt).split(/\r?\n/).forEach(ln=>{if(!ln.trim())return;
+    const f=(ln.includes('\t')?ln.split('\t'):ln.split('||')).map(x=>x.trim());const en=f[0]||'',vi=f[1]||'';if(!en&&!vi)return;
+    const id=BK_HASH(en||vi);if(seen.has(id))return;seen.add(id);
+    const it={id,en,vi,dir:DIRP(f[2]),hint:f[3]||''};if(!en||!vi)bad.push((en||vi).slice(0,40));out.push(it)});
+  return {items:out,bad};
+}
+const trText=items=>(items||[]).map(x=>{const p=[x.en,x.vi];if(x.dir!=='both'||x.hint)p.push(x.dir==='ev'?'EV':x.dir==='ve'?'VE':'2 chiều');if(x.hint)p.push(x.hint);return p.map(v=>String(v||'').replace(/\n/g,' ')).join(' || ')}).join('\n');
+
+/* ---------- AI giúp điền (Groq qua window.AIF) ---------- */
+async function bkAI(sys,user,max=3500){
+  if(!window.AIF||!window.AIF.count)throw new Error('Chưa có khoá AI trên trang này.');
+  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),60000);
+  try{const res=await window.AIF('https://api.groq.com/openai/v1/chat/completions',{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'openai/gpt-oss-120b',temperature:.2,max_completion_tokens:max,response_format:{type:'json_object'},messages:[{role:'system',content:sys},{role:'user',content:user}]})});
+    if(!res.ok)throw new Error('AI trả lỗi '+res.status);const j=await res.json();return JSON.parse(j.choices[0].message.content)}
+  finally{clearTimeout(tm)}
+}
+async function aiVocab(items,meta,msg){
+  const need=items.filter(x=>!x.vi||!x.ex||!meta[x.id]||!meta[x.id].ipa);if(!need.length){msg('Từ nào cũng đã có nghĩa và ví dụ.');return 0}
+  let n=0;
+  for(let i=0;i<need.length;i+=20){const part=need.slice(i,i+20);msg(`Đang điền ${Math.min(i+20,need.length)}/${need.length} từ…`);
+    const r=await bkAI(`You are a bilingual English–Vietnamese dictionary for Vietnamese learners (B1–C1, IELTS / gifted-school level).
+For each word or phrase give its most useful sense (if the teacher already gave a Vietnamese meaning, use THAT sense).
+Reply JSON only: {"items":[{"w":"the word exactly as given","pos":"n|v|adj|adv|phr|idiom|…","ipa":"British IPA with slashes","vi":"short natural Vietnamese meaning","en":"easy English definition (A2–B1 words)","ex":"a natural example sentence (B2 level) containing the word","exVi":"Vietnamese translation of the example"}]}`,
+      JSON.stringify(part.map(x=>({w:x.w,vi:x.vi||undefined}))));
+    for(const g of (r.items||[])){const x=part.find(y=>BK_WKEY(y.w)===BK_WKEY(g.w));if(!x)continue;
+      if(!x.vi&&g.vi)x.vi=g.vi;if(!x.ex&&g.ex){x.ex=g.ex;x.exVi=g.exVi||''}
+      meta[x.id]={pos:g.pos||'',ipa:g.ipa||'',en:g.en||''};n++}}
+  return n;
+}
+async function aiTr(items,msg){
+  const need=items.map((x,i)=>({i,en:x.en,vi:x.vi})).filter(x=>!x.en||!x.vi);if(!need.length){msg('Câu nào cũng đã đủ hai thứ tiếng.');return 0}
+  let n=0;
+  for(let i=0;i<need.length;i+=12){const part=need.slice(i,i+12);msg(`Đang dịch nháp ${Math.min(i+12,need.length)}/${need.length} câu…`);
+    const r=await bkAI(`You translate sentences for a translation exercise for Vietnamese learners of English.
+For each item, fill in the missing side: if "vi" is missing, write a natural, accurate Vietnamese translation of "en" (keep every idea, natural Vietnamese word order); if "en" is missing, write a natural, correct English sentence (B2–C1) for "vi".
+Reply JSON only: {"items":[{"i":number,"en":"…","vi":"…"}]}`,JSON.stringify(part));
+    for(const g of (r.items||[])){const x=items[g.i];if(!x)continue;if(!x.en&&g.en)x.en=g.en;if(!x.vi&&g.vi)x.vi=g.vi;n++}}
+  return n;
+}
+
+/* ---------- chọn câu từ các bài đọc có sẵn ---------- */
+function readingSources(){
+  const out=[];
+  for(const l of LESSONS){
+    if(l.kind==='unit')for(const r of Object.values(l.readings||{}))out.push({title:`${l.title.split('·')[0].trim()} · ${r.title}`,s:(r.s||[]).flat()});
+    else if(l.reading)out.push({title:l.title,s:(l.reading.s||[]).flat()});
+  }
+  return out.filter(x=>x.s.length);
+}
+function pickSentences(have,onAdd){
+  const src=readingSources();if(!src.length){alert('Chưa có bài đọc nào trên trang.');return}
+  const ov=document.createElement('div');ov.className='edov';ov.style.zIndex=120;
+  ov.innerHTML=`<div class="edbox wide"><h3>Lấy câu từ bài đọc</h3>
+    <label>Bài đọc<select id="psR">${src.map((x,i)=>`<option value="${i}">${esc(x.title)} (${x.s.length} câu)</option>`).join('')}</select></label>
+    <label class="achk"><input type="checkbox" id="psLong" checked> Chỉ hiện câu dài (từ 15 từ), hợp để luyện đọc hiểu</label>
+    <div class="bkSent" id="psL"></div>
+    <div class="edact"><span class="bkMsg" id="psN"></span><button class="btn alt" id="psX">Huỷ</button><button class="btn coral" id="psOk">Thêm câu đã chọn</button></div></div>`;
+  document.body.appendChild(ov);const q=x=>ov.querySelector(x);
+  const wc=s=>s.split(/\s+/).length;
+  const draw=()=>{const r=src[+q('#psR').value],lg=q('#psLong').checked;
+    q('#psL').innerHTML=r.s.map((s,i)=>({s,i})).filter(x=>!lg||wc(x.s)>=15).map(x=>`<label><input type="checkbox" value="${x.i}" ${have.has(BK_HASH(x.s))?'disabled checked':''}><span>${esc(x.s)} <small>· ${wc(x.s)} từ${have.has(BK_HASH(x.s))?' · đã có':''}</small></span></label>`).join('')||'<p class="muted" style="padding:8px">Không có câu nào.</p>';
+    cnt()};
+  const cnt=()=>{q('#psN').textContent=`Đã chọn ${ov.querySelectorAll('#psL input:checked:not(:disabled)').length} câu`};
+  q('#psR').onchange=draw;q('#psLong').onchange=draw;q('#psL').onchange=cnt;draw();
+  const close=()=>ov.remove();q('#psX').onclick=close;ov.onclick=e=>{if(e.target===ov)close()};
+  q('#psOk').onclick=()=>{const r=src[+q('#psR').value];const xs=[...ov.querySelectorAll('#psL input:checked:not(:disabled)')].map(c=>r.s[+c.value]);
+    if(!xs.length){alert('Chọn ít nhất một câu.');return}close();onAdd(xs)};
+}
+
+/* ---------- tạo / sửa một bộ ---------- */
+function bankEdit(kind,b,done){
+  const V=kind==='vocab',isNew=!b;b=b||{items:[],tags:[]};
+  const meta={};if(V)(b.items||[]).forEach(x=>meta[x.id]={pos:x.pos||'',ipa:x.ipa||'',en:x.en||''});
+  const ov=document.createElement('div');ov.className='edov';ov.style.zIndex=110;
+  ov.innerHTML=`<div class="edbox wide"><h3>${isNew?(V?'Tạo bộ từ vựng':'Tạo bộ câu luyện dịch'):(V?'Sửa bộ từ':'Sửa bộ câu')}</h3>
+    <div class="edrow"><label>Tên bộ<input id="bT" maxlength="60" value="${esc(b.title||'')}" placeholder="${V?'VD: Environment · Topic vocab':'VD: Câu dài bài Maps'}"></label>
+      <label>Nhãn <small>(cách nhau dấu phẩy)</small><input id="bG" maxlength="80" value="${esc((b.tags||[]).join(', '))}" placeholder="VD: IELTS, Chuyên Anh"></label></div>
+    <label>${V?'Mỗi dòng một từ: <b>từ | nghĩa | câu ví dụ | dịch ví dụ</b> (chỉ cần cột từ, phần còn lại AI điền giúp được; dán từ Excel/Quizlet cũng được)'
+      :'Mỗi dòng một câu: <b>câu tiếng Anh || câu tiếng Việt mẫu || hướng (EV, VE hoặc bỏ trống = cả hai) || gợi ý</b>'}
+      <textarea id="bX" spellcheck="false" placeholder="${V?'mitigate | giảm nhẹ, làm dịu | Governments must act to mitigate climate change.\nbiodiversity\nrenewable energy | năng lượng tái tạo':'Since the art of map-making began, maps have largely been made for explorers. || Từ khi nghề vẽ bản đồ ra đời, bản đồ chủ yếu được làm cho các nhà thám hiểm.\nTôi đã sống ở Hà Nội được 5 năm. || I have lived in Hanoi for five years. || VE || thì hiện tại hoàn thành'}">${esc(V?vocabText(b.items):trText(b.items))}</textarea></label>
+    <div class="bkTools">${V?`<button class="btn sm alt" id="bAI">✨ AI điền nghĩa, phiên âm, ví dụ còn thiếu</button>`
+      :`<button class="btn sm alt" id="bRd">📖 Lấy câu từ bài đọc</button><button class="btn sm alt" id="bAI">✨ AI dịch nháp phần còn thiếu</button>`}<span class="bkMsg" id="bM"></span></div>
+    <div class="bkPrev" id="bP"></div>
+    <div class="edact">${isNew?'':`<button class="btn sm red" id="bDel" style="margin-right:auto">Xoá bộ</button>`}<button class="btn alt" id="bC">Huỷ</button><button class="btn coral" id="bS">${isNew?'Tạo bộ':'Lưu thay đổi'}</button></div></div>`;
+  document.body.appendChild(ov);const q=x=>ov.querySelector(x),msg=t=>q('#bM').textContent=t;
+  const parse=()=>V?vocabParse(q('#bX').value,meta):trParse(q('#bX').value);
+  const prev=()=>{const r=parse();q('#bP').innerHTML=r.items.length?`<b>${r.items.length}</b> ${V?'từ':'câu'}${r.bad.length?` · <span class="bad">${r.bad.length} ${V?'từ chưa có nghĩa':'câu thiếu một thứ tiếng'}</span> (học sinh chưa thấy ${V?'từ':'câu'} này)`:''}${!V?` · Anh → Việt: ${r.items.filter(x=>x.dir!=='ve').length} · Việt → Anh: ${r.items.filter(x=>x.dir!=='ev').length}`:''}`:'Chưa có dòng nào.'};
+  q('#bX').addEventListener('input',prev);prev();
+  const close=()=>ov.remove();q('#bC').onclick=close;
+  q('#bAI').onclick=async()=>{const btn=q('#bAI'),r=parse();btn.disabled=true;
+    try{const n=V?await aiVocab(r.items,meta,msg):await aiTr(r.items,msg);
+      if(n){q('#bX').value=V?vocabText(r.items):trText(r.items);msg(`Đã điền ${n} ${V?'từ':'câu'}. Thầy/cô đọc lại trước khi lưu nhé.`)}prev()}
+    catch(e){msg('Chưa điền được: '+(e.message||e))}finally{btn.disabled=false}};
+  if(!V)q('#bRd').onclick=()=>{const have=new Set(parse().items.map(x=>x.id));
+    pickSentences(have,xs=>{const ta=q('#bX');ta.value=(ta.value.trim()?ta.value.replace(/\s+$/,'')+'\n':'')+xs.map(s=>s+' || ').join('\n');prev();msg(`Đã thêm ${xs.length} câu. Bấm "AI dịch nháp" để có câu tiếng Việt mẫu.`)})};
+  if(q('#bDel'))q('#bDel').onclick=async()=>{const used=HWC.filter(c=>((V?c.vsets:c.tsets)||[]).includes(b.id));
+    if(!confirm(`Xoá bộ "${b.title}"?${used.length?`\nBộ này đang giao cho: ${used.map(c=>c.name).join(', ')}. Học sinh sẽ không thấy nữa (kết quả đã ôn vẫn giữ).`:''}`))return;
+    try{await F.deleteDoc(D('hw_board',b.id));for(const c of used)await F.updateDoc(D('hw_board','c_'+c.code),V?{vsets:c.vsets.filter(x=>x!==b.id)}:{tsets:c.tsets.filter(x=>x!==b.id)});
+      HWB=HWB.filter(x=>x.id!==b.id);used.forEach(c=>{if(V)c.vsets=c.vsets.filter(x=>x!==b.id);else c.tsets=c.tsets.filter(x=>x!==b.id)});close();done(null)}
+    catch(e){alert('Chưa xoá được: '+(e.code||e.message))}};
+  q('#bS').onclick=async()=>{const title=q('#bT').value.trim();if(!title){q('#bT').focus();alert('Đặt tên cho bộ.');return}
+    const r=parse();if(!r.items.length){alert(V?'Chưa có từ nào.':'Chưa có câu nào.');return}
+    if(r.bad.length&&!confirm(`${r.bad.length} ${V?'từ chưa có nghĩa':'câu còn thiếu một thứ tiếng'} sẽ chưa hiện cho học sinh. Vẫn lưu?`))return;
+    const id=b.id||'b_'+Date.now().toString(36),doc={kind,title,tags:q('#bG').value.split(',').map(x=>x.trim()).filter(Boolean).slice(0,8),items:r.items,created:b.created||Date.now(),updated:Date.now()};
+    if(JSON.stringify(doc).length>800000){alert('Bộ này quá lớn, thầy/cô chia thành vài bộ nhỏ nhé.');return}
+    q('#bS').disabled=true;
+    try{await F.setDoc(D('hw_board',id),doc);const nb={id,...doc};HWB=[...HWB.filter(x=>x.id!==id),nb];close();done(nb)}
+    catch(e){alert('Chưa lưu được: '+(e.code||e.message));q('#bS').disabled=false}};
+  q(isNew?'#bT':'#bX').focus();
+}
+
+/* ---------- gán bộ cho lớp + cách luyện ---------- */
+function classBanks(c,re){
+  const sel={v:new Set(c.vsets||[]),t:new Set(c.tsets||[])};
+  const T=c.tr||{},ov=document.createElement('div');ov.className='edov';
+  const row=(b,k)=>{const on=sel[k].has(b.id),used=HWC.filter(x=>x.code!==c.code&&((k==='v'?x.vsets:x.tsets)||[]).includes(b.id)).length;
+    return `<div class="bkRow ${on?'on':''}"><label><input type="checkbox" data-pick="${k}" value="${esc(b.id)}" ${on?'checked':''}><span>${esc(b.title)} <small>· ${(b.items||[]).length} ${k==='v'?'từ':'câu'}${used?` · ${used} lớp khác cũng dùng`:''}</small>${(b.tags||[]).map(t=>`<span class="bkTag">${esc(t)}</span>`).join('')}</span></label><button class="btn sm alt" data-bed="${esc(b.id)}">Sửa</button></div>`};
+  const draw=()=>{const keep=ov.querySelector('.edbox')?{vn:ov.querySelector('#kVn').value,tn:ov.querySelector('#kTn').value,te:ov.querySelector('#kTe').value,req:ov.querySelector('[name=kReq]:checked').value}:null;
+    ov.innerHTML=`<div class="edbox wide"><h3>Bộ từ &amp; luyện dịch · ${esc(c.name)}</h3>
+    <div class="bkSec"><h4>📘 Bộ từ vựng</h4><p class="muted">Học sinh học bằng <b>thẻ lật</b> như phần từ vựng ở trang Unit, mỗi ngày mở thêm vài thẻ mới. Từ bấm <i>Chưa thuộc</i> vào lịch ôn; từ <i>Đã thuộc</i> được kiểm tra ngẫu nhiên ở ô Ôn từ, sai thì phải ôn lại.</p>
+      <div class="bkList">${bkIds('vocab').map(b=>row(b,'v')).join('')||'<p class="muted" style="margin:0">Chưa có bộ từ nào.</p>'}</div>
+      <div class="bkSet"><button class="btn sm" data-bnew="vocab">＋ Tạo bộ từ</button><label>Mỗi ngày mở <input type="number" id="kVn" min="1" max="50" value="${keep?keep.vn:(c.vnew|0)||10}"> thẻ mới</label></div></div>
+    <div class="bkSec"><h4>✍️ Luyện dịch câu</h4><p class="muted">Mỗi ngày học sinh dịch vài câu rút ngẫu nhiên từ các bộ đã chọn. AI chấm và so với câu mẫu; câu làm chưa tốt sẽ quay lại sau vài ngày.</p>
+      <div class="bkList">${bkIds('tr').map(b=>row(b,'t')).join('')||'<p class="muted" style="margin:0">Chưa có bộ câu nào.</p>'}</div>
+      <div class="bkSet"><button class="btn sm" data-bnew="tr">＋ Tạo bộ câu</button>
+        <label>Mỗi ngày <input type="number" id="kTn" min="1" max="20" value="${keep?keep.tn:(T.n|0)||5}"> câu,</label>
+        <label>trong đó <input type="number" id="kTe" min="0" max="20" value="${keep?keep.te:T.ev!=null?T.ev:3}"> câu Anh → Việt</label><span class="muted">(còn lại Việt → Anh)</span></div>
+      <div class="bkSet"><label><input type="radio" name="kReq" value="1" ${(keep?keep.req==='1':T.req!==false)?'checked':''}> <span><b>Bắt buộc</b>: hiện trong danh sách bài tập mỗi ngày, tự tick khi dịch xong</span></label>
+        <label><input type="radio" name="kReq" value="0" ${(keep?keep.req==='0':T.req===false)?'checked':''}> <span><b>Tự chọn</b>: hiện ô luyện thêm, không tính vào bài tập</span></label></div></div>
+    <div class="edact"><button class="btn alt" id="kC">Huỷ</button><button class="btn coral" id="kS">Lưu cho lớp này</button></div></div>`;
+    const q=x=>ov.querySelector(x);
+    ov.querySelectorAll('[data-pick]').forEach(x=>x.onchange=()=>{sel[x.dataset.pick][x.checked?'add':'delete'](x.value);x.closest('.bkRow').classList.toggle('on',x.checked)});
+    ov.querySelectorAll('[data-bnew]').forEach(x=>x.onclick=()=>bankEdit(x.dataset.bnew,null,nb=>{if(nb)sel[nb.kind==='vocab'?'v':'t'].add(nb.id);draw()}));
+    ov.querySelectorAll('[data-bed]').forEach(x=>x.onclick=()=>{const b=bkOf(x.dataset.bed);if(b)bankEdit(b.kind,b,nb=>{if(!nb){sel.v.delete(b.id);sel.t.delete(b.id)}draw()})});
+    q('#kC').onclick=()=>{ov.remove();re()};
+    q('#kS').onclick=async()=>{const vn=Math.max(1,Math.min(50,parseInt(q('#kVn').value,10)||10)),tn=Math.max(1,Math.min(20,parseInt(q('#kTn').value,10)||5));
+      const te=Math.max(0,Math.min(tn,parseInt(q('#kTe').value,10)||0)),req=q('[name=kReq]:checked').value==='1';
+      const vsets=[...sel.v].filter(bkOf),tsets=[...sel.t].filter(bkOf);
+      q('#kS').disabled=true;
+      try{await F.updateDoc(D('hw_board','c_'+c.code),{vsets,vnew:vn,tsets,tr:{n:tn,ev:te,req}});ov.remove();re()}
+      catch(e){alert('Chưa lưu được: '+(e.code||e.message));q('#kS').disabled=false}};
+  };
+  document.body.appendChild(ov);draw();
+}
+
+/* ---------- ô theo dõi trên trang lớp ---------- */
+function bankProgHTML(c,p){
+  const ids=(c.vsets||[]).filter(bkOf);if(!ids.length)return '';
+  return `<div class="bkProg">${ids.map(id=>{const b=bkOf(id),N=(b.items||[]).length,st=(p.bk||{})[id]||{},has=m=>(b.items||[]).filter(x=>(st[m]||{})[x.id]).length;
+    const seen=has('d'),known=has('k'),no=has('no'),last=Object.values(st.d||{}).sort().pop();
+    return `<div><span>📘 Thẻ <b>${esc(b.title)}</b></span><span class="muted">đã học ${seen}/${N} · đã thuộc ${known}${no?` · ${no} từ từng chưa thuộc (đang ôn)`:''}${last?` · học gần nhất ${last.slice(8)}/${last.slice(5,7)}`:''}</span></div><div class="bar"><i style="width:${N?Math.round(seen*100/N):0}%"></i><i class="k" style="width:${N?Math.round(known*100/N):0}%"></i></div>`}).join('')}</div>`;
+}
+function trCardHTML(c,p,t0){
+  if(!(c.tsets||[]).filter(bkOf).length)return '';
+  const tk=isoDay(t0),T=c.tr||{},L=p.trLog||{},H=(p.trH||[]).slice().reverse(),d=(p.tr||{}).d;
+  const todayN=d&&d.k===tk?Object.keys(d.r||{}).length:0,todayTot=d&&d.k===tk?d.q.length:(T.n|0)||5;
+  const days=[...Array(14)].map((_,i)=>isoDay(plusDays(t0,i-13)));
+  const all=Object.values(L),n=all.reduce((a,x)=>a+(x.n|0),0),pts=all.reduce((a,x)=>a+(x.pts|0),0);
+  const by=dir=>{const xs=H.filter(h=>h.dir===dir&&!h.self);return xs.length?(xs.reduce((a,h)=>a+h.sc,0)/xs.length).toFixed(1):'–'};
+  const sc=s=>`<span class="sc s${s}">${[1,2,3].map(i=>`<i class="${i<=s?'on':''}"></i>`).join('')}</span>`;
+  return `<div class="card srsT trT"><div class="lbl">Luyện dịch câu · ${T.req===false?'tự chọn':'bắt buộc'} · ${todayTot} câu/ngày</div>
+    <div class="srsRow"><div><b>${todayN}/${todayTot}</b><span>câu hôm nay</span></div><div><b>${n}</b><span>câu đã dịch</span></div><div><b>${by('ev')}</b><span>điểm TB Anh → Việt</span></div><div><b>${by('ve')}</b><span>điểm TB Việt → Anh</span></div>
+      <div class="sb">${days.map(k=>{const x=L[k]||{};return `<i title="${k.slice(8)}/${k.slice(5,7)}: ${x.n||0} câu" style="height:${Math.round(Math.min(1,(x.n||0)/Math.max(1,todayTot))*100)}%;opacity:${x.n?1:.25}"></i>`}).join('')}<small>14 ngày</small></div></div>
+    ${H.length?H.slice(0,6).map(h=>`<div class="trItem"><div class="h"><span class="dir">${h.dir==='ev'?'Anh → Việt':'Việt → Anh'}</span>${sc(h.sc)}<span>${esc(h.set||'')} · ${h.d.slice(8)}/${h.d.slice(5,7)}${h.self?' · em tự chấm':''}${h.hint?' · có xem gợi ý':''}</span></div>
+      <div class="src">${esc(h.src)}</div><div class="ans">“${esc(h.x)}”</div>${h.fb?`<div class="fb">${esc(h.fb)}</div>`:''}${h.better&&h.sc<3?`<div class="fb">Sửa: ${esc(h.better)}</div>`:''}</div>`).join('')
+      :'<p class="muted" style="margin:8px 0 0">Em chưa dịch câu nào.</p>'}</div>`;
 }
 
 </script>
