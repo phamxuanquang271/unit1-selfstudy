@@ -614,12 +614,88 @@ window.AV = (function () {
    Không bao giờ chết hay mất gì: bỏ học thì thú chỉ đói rồi ngủ chờ. */
 window.PET = (function () {
   const K = {
-    cat:    { n: 'Mèo',      dn: 'Mướp', c: '#f4a259', d: '#c97a35', b: '#fde7cf' },
-    dog:    { n: 'Cún',      dn: 'Lu',   c: '#c99a6b', d: '#8f6744', b: '#f3e4d2' },
-    dragon: { n: 'Rồng con', dn: 'Bông', c: '#6cc08b', d: '#3f8f5d', b: '#e2f4d9' },
-    peng:   { n: 'Cánh cụt', dn: 'Bơ',   c: '#3d4f63', d: '#26333f', b: '#ffffff' },
+    cat:     { n: 'Mèo',       dn: 'Mướp',  c: '#f4a259', d: '#c97a35', b: '#fde7cf' },
+    dog:     { n: 'Cún',       dn: 'Lu',    c: '#c99a6b', d: '#8f6744', b: '#f3e4d2' },
+    bunny:   { n: 'Thỏ',       dn: 'Bánh Bao', c: '#f1ebe4', d: '#cbbfb2', b: '#ffffff' },
+    bear:    { n: 'Gấu',       dn: 'Mật',   c: '#a7714a', d: '#7a4f31', b: '#e9cfb4' },
+    panda:   { n: 'Gấu trúc',  dn: 'Tròn',  c: '#f7f5f0', d: '#2f2f35', b: '#ffffff' },
+    fox:     { n: 'Cáo',       dn: 'Lửa',   c: '#f0803c', d: '#b9541c', b: '#fff3e6' },
+    koala:   { n: 'Koala',     dn: 'Xám',   c: '#a9b1b8', d: '#6f7880', b: '#eef0f2' },
+    tiger:   { n: 'Hổ',        dn: 'Vằn',   c: '#f7a23b', d: '#3a2a1e', b: '#fff4e2' },
+    hamster: { n: 'Hamster',   dn: 'Hạt Dẻ', c: '#e9b77c', d: '#b9834b', b: '#fff6e8' },
+    owl:     { n: 'Cú',        dn: 'Thông Thái', c: '#9b7bd1', d: '#6a4fa0', b: '#efe6fb' },
+    frog:    { n: 'Ếch',       dn: 'Xanh',  c: '#7ccf6a', d: '#4b9a3e', b: '#e6f7d4' },
+    peng:    { n: 'Cánh cụt',  dn: 'Bơ',    c: '#3d4f63', d: '#26333f', b: '#ffffff' },
+    dragon:  { n: 'Rồng con',  dn: 'Bông',  c: '#6cc08b', d: '#3f8f5d', b: '#e2f4d9' },
+    dino:    { n: 'Khủng long', dn: 'Rex',  c: '#5fb3d9', d: '#2f7fa6', b: '#e3f4fb' },
+    unicorn: { n: 'Kỳ lân',    dn: 'Mây',   c: '#fbf3fb', d: '#d9b8e6', b: '#ffffff' },
+    axo:     { n: 'Kỳ giông',  dn: 'Hồng',  c: '#f7a8c4', d: '#d9668f', b: '#fde4ee' },
   };
-  const ORDER = ['cat', 'dog', 'dragon', 'peng'];
+  /* bộ phận riêng của từng loài (vẽ quanh thân + đầu chung) */
+  const PARTS = {
+    cat: (c, d) => ({
+      back: `<path d="M84 94c14-2 18-16 12-26" stroke="${c}" stroke-width="7" fill="none" stroke-linecap="round"/>`,
+      ears: `<path d="M38 42l2-22 16 12z M82 42l-2-22-16 12z" fill="${c}" stroke="${d}" stroke-width="2" stroke-linejoin="round"/><path d="M42 36l1-9 7 5z M78 36l-1-9-7 5z" fill="#f7b9a8"/>`,
+      face: `<path d="M32 58h10M32 63l10-2M88 58H78M88 63l-10-2" stroke="${d}" stroke-width="1.6" stroke-linecap="round"/>` }),
+    dog: (c, d, b, ink) => ({
+      back: `<path d="M84 90q12-4 10-16" stroke="${c}" stroke-width="7" fill="none" stroke-linecap="round"/>`,
+      face: `<ellipse cx="60" cy="60" rx="11" ry="8" fill="${b}"/><ellipse cx="60" cy="57" rx="4" ry="3" fill="${ink}"/>`,
+      extra: `<path d="M37 36c-10 2-12 22-4 28 6-2 9-14 8-26z M83 36c10 2 12 22 4 28-6-2-9-14-8-26z" fill="${d}"/>` }),
+    bunny: (c, d) => ({
+      back: `<circle cx="86" cy="98" r="7" fill="#fff" stroke="${d}" stroke-width="1.5"/>`,
+      ears: `<ellipse cx="48" cy="20" rx="7" ry="20" fill="${c}" stroke="${d}" stroke-width="2"/><ellipse cx="72" cy="20" rx="7" ry="20" fill="${c}" stroke="${d}" stroke-width="2"/><ellipse cx="48" cy="22" rx="3.4" ry="14" fill="#f7b9c6"/><ellipse cx="72" cy="22" rx="3.4" ry="14" fill="#f7b9c6"/>`,
+      extra: `<circle cx="60" cy="52" r="27" fill="none" stroke="${d}" stroke-width="2"/>`,
+      face: `<path d="M57 58l3 2.5 3-2.5z" fill="#f08aa0"/>` }),
+    bear: (c, d, b, ink) => ({
+      ears: `<circle cx="38" cy="32" r="10" fill="${c}"/><circle cx="82" cy="32" r="10" fill="${c}"/><circle cx="38" cy="32" r="5" fill="${d}"/><circle cx="82" cy="32" r="5" fill="${d}"/>`,
+      face: `<ellipse cx="60" cy="61" rx="11" ry="8" fill="${b}"/><ellipse cx="60" cy="57.5" rx="4" ry="3" fill="${ink}"/>` }),
+    panda: (c, d) => ({
+      ears: `<circle cx="38" cy="31" r="10" fill="${d}"/><circle cx="82" cy="31" r="10" fill="${d}"/>`,
+      extra: `<circle cx="60" cy="52" r="27" fill="none" stroke="#e5e1d8" stroke-width="1.5"/>`,
+      face: `<ellipse cx="49" cy="53" rx="9" ry="7.5" fill="${d}" transform="rotate(-20 49 53)"/><ellipse cx="71" cy="53" rx="9" ry="7.5" fill="${d}" transform="rotate(20 71 53)"/><ellipse cx="60" cy="58" rx="3.6" ry="2.6" fill="${d}"/>`,
+      feet: d, back: `<ellipse cx="60" cy="80" rx="27" ry="9" fill="${d}"/>` }),
+    fox: (c, d, b) => ({
+      back: `<path d="M82 100c18 4 26-12 20-26-4 8-10 12-20 12z" fill="${c}"/><path d="M98 80c4 2 6 0 4-6-2 4-3 5-4 6z" fill="#fff"/>`,
+      ears: `<path d="M36 44l-2-24 18 12z M84 44l2-24-18 12z" fill="${c}"/><path d="M36 30l-1-10 7 5z M84 30l1-10-7 5z" fill="${d}"/>`,
+      face: `<path d="M34 56q14 2 22 12q-14 2-22-12z M86 56q-14 2-22 12q14 2 22-12z" fill="${b}"/><ellipse cx="60" cy="60" rx="3.2" ry="2.4" fill="#3a2a1e"/>` }),
+    koala: (c, d) => ({
+      ears: `<circle cx="34" cy="38" r="13" fill="${c}"/><circle cx="86" cy="38" r="13" fill="${c}"/><circle cx="34" cy="38" r="7" fill="#f3d6dc"/><circle cx="86" cy="38" r="7" fill="#f3d6dc"/>`,
+      face: `<ellipse cx="60" cy="55" rx="5.5" ry="6" fill="#4a4f55"/>` }),
+    tiger: (c, d, b) => ({
+      back: `<path d="M84 94c14-2 18-16 12-26" stroke="${c}" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M94 76l5 2M92 84l6 1" stroke="${d}" stroke-width="2.4"/>`,
+      ears: `<circle cx="38" cy="32" r="9" fill="${c}"/><circle cx="82" cy="32" r="9" fill="${c}"/><circle cx="38" cy="32" r="4.5" fill="${b}"/><circle cx="82" cy="32" r="4.5" fill="${b}"/>`,
+      face: `<path d="M60 26v8M54 27l2 6M66 27l-2 6M34 48l7 2M34 56l7-1M86 48l-7 2M86 56l-7-1" stroke="${d}" stroke-width="2.6" stroke-linecap="round"/><ellipse cx="60" cy="61" rx="10" ry="6.5" fill="${b}"/><ellipse cx="60" cy="58" rx="3.2" ry="2.4" fill="#e2574c"/>` }),
+    hamster: (c, d, b) => ({
+      ears: `<circle cx="40" cy="31" r="7" fill="${c}"/><circle cx="80" cy="31" r="7" fill="${c}"/><circle cx="40" cy="31" r="3.5" fill="#f7b9a8"/><circle cx="80" cy="31" r="3.5" fill="#f7b9a8"/>`,
+      face: `<ellipse cx="40" cy="62" rx="10" ry="8" fill="${b}"/><ellipse cx="80" cy="62" rx="10" ry="8" fill="${b}"/><ellipse cx="60" cy="57" rx="2.6" ry="2" fill="#e88a7a"/>` }),
+    owl: (c, d, b) => ({
+      back: `<path d="M34 78q-8 10-2 24 8-4 10-14z M86 78q8 10 2 24-8-4-10-14z" fill="${d}"/>`,
+      ears: `<path d="M38 36l-4-14 14 8z M82 36l4-14-14 8z" fill="${d}"/>`,
+      face: `<circle cx="49" cy="52" r="10" fill="${b}"/><circle cx="71" cy="52" r="10" fill="${b}"/><path d="M56 58l4 6 4-6z" fill="#f5a623"/>`,
+      feet: '#f5a623' }),
+    frog: (c, d, b) => ({
+      ears: `<circle cx="47" cy="32" r="11" fill="${c}"/><circle cx="73" cy="32" r="11" fill="${c}"/><circle cx="47" cy="32" r="8" fill="#fff"/><circle cx="73" cy="32" r="8" fill="#fff"/>`,
+      ey: -20, face: `<path d="M44 66q16 4 32 0" stroke="${d}" stroke-width="1.6" fill="none" opacity=".5"/>` }),
+    peng: (c, d) => ({
+      back: `<path d="M34 80q-10 6-6 18 8-4 10-12z M86 80q10 6 6 18-8-4-10-12z" fill="${d}"/>`,
+      face: `<path d="M60 34c-14 0-20 10-20 20 0 6 4 10 10 10h20c6 0 10-4 10-10 0-10-6-20-20-20z" fill="#fff"/><path d="M55 59h10l-5 6z" fill="#f5a623"/>`,
+      feet: '#f5a623' }),
+    dragon: (c, d) => ({
+      back: `<path d="M34 76c-16-6-20-22-12-30 4 10 10 14 16 16z M86 76c16-6 20-22 12-30-4 10-10 14-16 16z" fill="${d}" opacity=".85"/><path d="M84 98c10 2 18-2 20-10l-6 2" stroke="${c}" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
+      ears: `<path d="M46 32l-4-12 10 8z M74 32l4-12-10 8z" fill="#f5d36b" stroke="#c9a53a" stroke-width="1.5" stroke-linejoin="round"/>`,
+      face: `<circle cx="56" cy="60" r="1.3" fill="${d}"/><circle cx="64" cy="60" r="1.3" fill="${d}"/>` }),
+    dino: (c, d) => ({
+      back: `<path d="M82 96c14 4 24 0 28-8-10 2-18 0-26-4z" fill="${c}"/><path d="M60 24l5-7 4 8M72 28l7-5 1 9M80 38l8-2-2 8" fill="${d}" stroke="${d}" stroke-width="2" stroke-linejoin="round"/>`,
+      face: `<circle cx="44" cy="44" r="2.4" fill="${d}" opacity=".6"/><circle cx="78" cy="42" r="2" fill="${d}" opacity=".6"/><circle cx="74" cy="66" r="2.2" fill="${d}" opacity=".6"/>` }),
+    unicorn: (c, d) => ({
+      back: `<path d="M84 96c16 0 20-14 14-24-2 8-8 12-14 12z" fill="#c9a0e8"/><path d="M84 92c10 0 14-8 10-14" stroke="#8fd0f0" stroke-width="3" fill="none"/>`,
+      ears: `<path d="M40 40l0-16 12 10z M80 40l0-16-12 10z" fill="${c}" stroke="${d}" stroke-width="1.8" stroke-linejoin="round"/>`,
+      extra: `<circle cx="60" cy="52" r="27" fill="none" stroke="${d}" stroke-width="1.6"/><path d="M60 26l-5-20 10 0z" fill="#ffd56b" stroke="#d9a93a" stroke-width="1.4" stroke-linejoin="round"/><path d="M38 34q8-12 22-10q-6 8-4 16q-10-4-18-6z" fill="#f4a6c9"/><path d="M48 28q6-6 12-4" stroke="#8fd0f0" stroke-width="3" fill="none" stroke-linecap="round"/>` }),
+    axo: (c, d) => ({
+      back: `<path d="M84 96c14 2 20-6 22-14-8 4-14 4-22 2z" fill="${c}"/>`,
+      ears: `<path d="M34 44q-12-6-14-14M34 50q-14 0-18-8M36 56q-12 6-18 2M86 44q12-6 14-14M86 50q14 0 18-8M84 56q12 6 18 2" stroke="${d}" stroke-width="4.5" fill="none" stroke-linecap="round"/>` }),
+  };
+  const ORDER = Object.keys(K);
   const STAGES = [[0, 'Trứng'], [1, 'Con non'], [7, 'Lớn'], [20, 'Trưởng thành']];
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const pad = n => String(n).padStart(2, '0');
@@ -669,34 +745,18 @@ window.PET = (function () {
         <circle cx="49" cy="62" r="7" fill="${k.c}" opacity=".75"/><circle cx="71" cy="80" r="9" fill="${k.c}" opacity=".75"/><circle cx="66" cy="48" r="4.5" fill="${k.c}" opacity=".75"/><circle cx="48" cy="92" r="5" fill="${k.c}" opacity=".75"/></g></svg>`;
     }
     const s = [0, .74, .88, 1][stage], c = k.c, d = k.d, b = k.b;
-    let back = '', ears = '', face = '', extra = '';
-    if (kind === 'cat') {
-      back = `<path d="M84 94c14-2 18-16 12-26" stroke="${c}" stroke-width="7" fill="none" stroke-linecap="round"/>`;
-      ears = `<path d="M38 42l2-22 16 12z M82 42l-2-22-16 12z" fill="${c}" stroke="${d}" stroke-width="2" stroke-linejoin="round"/><path d="M42 36l1-9 7 5z M78 36l-1-9-7 5z" fill="#f7b9a8"/>`;
-      face = `<path d="M32 58h10M32 63l10-2M88 58H78M88 63l-10-2" stroke="${d}" stroke-width="1.6" stroke-linecap="round"/>`;
-    } else if (kind === 'dog') {
-      back = `<path d="M84 90q12-4 10-16" stroke="${c}" stroke-width="7" fill="none" stroke-linecap="round"/>`;
-      face = `<ellipse cx="60" cy="60" rx="11" ry="8" fill="${b}"/><ellipse cx="60" cy="57" rx="4" ry="3" fill="${ink}"/>`;
-      extra = `<path d="M37 36c-10 2-12 22-4 28 6-2 9-14 8-26z M83 36c10 2 12 22 4 28-6-2-9-14-8-26z" fill="${d}"/>`;
-    } else if (kind === 'dragon') {
-      back = `<path d="M34 76c-16-6-20-22-12-30 4 10 10 14 16 16z M86 76c16-6 20-22 12-30-4 10-10 14-16 16z" fill="${d}" opacity=".85"/><path d="M84 98c10 2 18-2 20-10l-6 2" stroke="${c}" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
-      ears = `<path d="M46 32l-4-12 10 8z M74 32l4-12-10 8z" fill="#f5d36b" stroke="#c9a53a" stroke-width="1.5" stroke-linejoin="round"/>`;
-      face = `<circle cx="56" cy="60" r="1.3" fill="${d}"/><circle cx="64" cy="60" r="1.3" fill="${d}"/>`;
-    } else {
-      back = `<path d="M34 80q-10 6-6 18 8-4 10-12z M86 80q10 6 6 18-8-4-10-12z" fill="${d}"/>`;
-      face = `<path d="M60 34c-14 0-20 10-20 20 0 6 4 10 10 10h20c6 0 10-4 10-10 0-10-6-20-20-20z" fill="#fff"/><path d="M55 59h10l-5 6z" fill="#f5a623"/>`;
-    }
-    const feet = kind === 'peng' ? '#f5a623' : d;
+    const P = PARTS[kind] ? PARTS[kind](c, d, b, ink) : {};
+    const back = P.back || '', ears = P.ears || '', face = P.face || '', extra = P.extra || '', feet = P.feet || d, ey = P.ey || 0;
     const blush = `<ellipse cx="42" cy="62" rx="5" ry="3.2" fill="#ff8c8c" opacity=".45"/><ellipse cx="78" cy="62" rx="5" ry="3.2" fill="#ff8c8c" opacity=".45"/>`;
     const scarf = stage >= 2 ? `<path d="M40 72q20 9 40 0l-1 7q-19 8-38 0z" fill="#ff7a4d"/><path d="M68 77l6 13 6-3-5-11z" fill="#e8613a"/>` : '';
-    const crown = stage >= 3 ? `<path d="M48 30l4-12 8 8 8-8 4 12z" fill="#f5b335" stroke="#c98a12" stroke-width="1.6" stroke-linejoin="round"/><circle cx="60" cy="23" r="2.4" fill="#ff7a4d"/>` : '';
+    const crown = stage >= 3 && kind === 'unicorn' ? `<path d="M60 0l2.4 5 5.4.6-4 3.8 1 5.4-4.8-2.6-4.8 2.6 1-5.4-4-3.8 5.4-.6z" fill="#f5b335" stroke="#c98a12" stroke-width="1"/>` : stage >= 3 ? `<path d="M48 30l4-12 8 8 8-8 4 12z" fill="#f5b335" stroke="#c98a12" stroke-width="1.6" stroke-linejoin="round"/><circle cx="60" cy="23" r="2.4" fill="#ff7a4d"/>` : '';
     const zz = mood === 'sleep' ? `<g class="zz" font-family="sans-serif" font-weight="700" fill="#8a8377"><text x="86" y="34" font-size="13">z</text><text x="96" y="22" font-size="10">z</text></g>` : '';
     const sweat = mood === 'hungry' ? `<path d="M84 40q4 6 0 9q-4-3 0-9z" fill="#7cc4f2"/>` : '';
     return `<svg ${box} class="petsvg m-${mood}"><ellipse cx="60" cy="112" rx="${30 * s}" ry="5" fill="#000" opacity=".08"/>
       <g transform="translate(60 112) scale(${s}) translate(-60 -112)"><g class="bob">
       ${back}<ellipse cx="60" cy="88" rx="27" ry="23" fill="${c}"/><ellipse cx="60" cy="93" rx="16" ry="14" fill="${b}"/>
       <ellipse cx="48" cy="110" rx="8" ry="4.5" fill="${feet}"/><ellipse cx="72" cy="110" rx="8" ry="4.5" fill="${feet}"/>
-      ${ears}<circle cx="60" cy="52" r="27" fill="${c}"/>${extra}${face}${eyes(mood, ink)}${blush}${mouth(mood, ink)}${scarf}${crown}${sweat}
+      ${ears}<circle cx="60" cy="52" r="27" fill="${c}"/>${extra}${face}${ey ? `<g transform="translate(0 ${ey})">${eyes(mood, ink)}</g>` : eyes(mood, ink)}${blush}${mouth(mood, ink)}${scarf}${crown}${sweat}
       </g></g>${zz}</svg>`;
   }
 
@@ -715,8 +775,8 @@ window.PET = (function () {
     style();
     const st = state(P, goal, extraSec);
     if (!st.pet) return `<div class="petCard pick0"><div class="label">Bạn nhỏ học cùng em</div>
-      <div class="petRow0">${ORDER.map(k => `<button type="button" class="pet0" data-petpick="${k}" title="${K[k].n}">${svg(k, 1, 'happy', 64)}</button>`).join('')}</div>
-      <p class="muted">Chọn một bạn nhỏ. Bạn ấy lớn lên mỗi ngày em học bài.</p><button type="button" class="petBtn" data-petpick="">Chọn bạn nhỏ</button></div>`;
+      <div class="petRow0">${['cat', 'bunny', 'panda', 'dragon', 'unicorn'].map(k => `<button type="button" class="pet0" data-petpick="${k}" title="${K[k].n}">${svg(k, 1, 'happy', 56)}</button>`).join('')}</div>
+      <p class="muted">Có ${ORDER.length} bạn nhỏ để em chọn. Bạn ấy lớn lên mỗi ngày em học bài.</p><button type="button" class="petBtn" data-petpick="">Chọn bạn nhỏ</button></div>`;
     const lab = ['15 phút', 'Đủ mục tiêu', 'Ôn sổ từ'], ico = ['🍎', '🍖', '🍪'];
     const prog = st.next != null ? `${STAGES[st.stage][1]} · còn ${st.next - st.days} ngày nữa thành <b>${STAGES[st.stage + 1][1].toLowerCase()}</b>` : `${STAGES[st.stage][1]} · ${st.days} ngày được chăm 👑`;
     const pct = st.next != null ? Math.round((st.days - STAGES[st.stage][0]) * 100 / (st.next - STAGES[st.stage][0])) : 100;
@@ -738,7 +798,7 @@ window.PET = (function () {
     let k = k0 && K[k0] ? k0 : cur ? cur.k : 'cat', named = !!(cur && cur.n);
     const w = document.createElement('div'); w.className = 'petp';
     w.innerHTML = `<div class="in" role="dialog" aria-label="Chọn bạn nhỏ"><h3>${cur ? 'Đổi bạn nhỏ' : 'Chọn bạn nhỏ học cùng em'}</h3>
-      <div class="ks">${ORDER.map(x => `<button type="button" data-k="${x}">${svg(x, 1, 'happy', 72)}<span>${K[x].n}</span></button>`).join('')}</div>
+      <div class="ks">${ORDER.map(x => `<button type="button" data-k="${x}">${svg(x, 1, 'happy', 58)}<span>${K[x].n}</span></button>`).join('')}</div>
       <label class="nm">Đặt tên<input id="petN" maxlength="16" autocomplete="off"></label>
       ${cur ? '<small class="muted">Đổi con khác vẫn giữ nguyên số ngày em đã chăm.</small>' : '<small class="muted">Bạn ấy bắt đầu là một quả trứng. Học 15 phút hoặc ôn sổ từ để trứng nở.</small>'}
       <div class="err" hidden></div><div class="ft"><button type="button" class="no">Huỷ</button><button type="button" class="ok">${cur ? 'Lưu' : 'Chọn bạn này'}</button></div></div>`;
@@ -749,6 +809,7 @@ window.PET = (function () {
     const draw = () => w.querySelectorAll('[data-k]').forEach(b => b.classList.toggle('on', b.dataset.k === k));
     w.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { k = b.dataset.k; if (!named) inp.value = K[k].dn; draw(); });
     draw();
+    { const on = w.querySelector('.ks .on'); if (on) on.scrollIntoView({ block: 'nearest' }); }
     const close = () => w.remove();
     w.onclick = e => { if (e.target === w) close(); };
     $('.no').onclick = close;
@@ -816,9 +877,9 @@ window.PET = (function () {
 .pet0:hover{background:#fff0ea}
 .petBtn{width:100%;margin-top:10px;border:0;background:#ff7a4d;color:#fff;border-radius:14px;padding:11px;font-weight:700;font-size:15px;cursor:pointer;box-shadow:0 4px 0 #d95c33}
 .petp{position:fixed;inset:0;background:rgba(20,40,36,.45);display:grid;place-items:center;z-index:200;padding:16px}
-.petp .in{background:#fff;border-radius:22px;padding:18px;width:min(420px,100%);box-shadow:0 20px 60px -20px rgba(0,0,0,.4)}
+.petp .in{background:#fff;border-radius:22px;padding:18px;width:min(440px,100%);box-shadow:0 20px 60px -20px rgba(0,0,0,.4)}
 .petp h3{margin:0 0 12px;font-size:18px;color:#1f3b36}
-.petp .ks{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.petp .ks{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-height:min(330px,46vh);overflow-y:auto;padding:2px}
 .petp .ks button{border:2px solid #eee7da;background:#faf6ef;border-radius:16px;padding:6px 2px 8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;color:#1f3b36}
 .petp .ks button.on{border-color:#ff7a4d;background:#fff0ea;font-weight:700}
 .petp .nm{display:flex;flex-direction:column;gap:4px;margin:14px 0 6px;font-size:13px;font-weight:700;color:#1f3b36}
