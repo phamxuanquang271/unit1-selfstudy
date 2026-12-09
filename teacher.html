@@ -822,7 +822,8 @@ function classMain(c){
       <div class="srsRow"><div><b>${ks.length}</b><span>từ đang ôn</span></div><div><b>${master}</b><span>đã nhớ lâu</span></div><div><b class="${due>15?'down':''}">${due}</b><span>đến hạn hôm nay</span></div><div><b>${n?Math.round(ok/n*100)+'%':'–'}</b><span>trả lời đúng</span></div>
         <div class="sb">${days.map(k=>{const x=L[k]||{};return `<i title="${k.slice(8)}/${k.slice(5,7)}: ${x.n||0} từ" style="height:${Math.round((x.n||0)*100/mx)}%;opacity:${x.n?1:.25}"></i>`}).join('')}<small>14 ngày</small></div></div>
       <div class="sub">${last?(gap===0?'Đã ôn hôm nay':gap===1?'Lần ôn gần nhất: hôm qua':`<b style="color:var(--late)">Đã ${gap} ngày chưa ôn</b>`):'Chưa ôn lần nào'}${sk>1?` · 🔥 ${sk} ngày liên tục`:''}${n>=10&&fw/n>=.25?` · <b style="color:var(--late)">Hay trả lời vội rồi sai (${fw}/${n} câu)</b>`:''}</div>
-      ${hard.length?`<div class="sub">Từ hay quên: ${hard.slice(0,12).map(k=>`<span class="hw">${esc(name(k))} <small>×${S[k].lap}</small></span>`).join(' ')}</div>`:''}</div>`;
+      ${hard.length?`<div class="sub">Từ hay quên: ${hard.slice(0,12).map(k=>`<span class="hw">${esc(name(k))} <small>×${S[k].lap}</small></span>`).join(' ')}</div>`:''}
+      ${(()=>{const sen=ks.filter(k=>S[k].sen&&S[k].sen.x).sort((a,b)=>S[b].sen.d<S[a].sen.d?-1:1).slice(0,6);return sen.length?`<div class="sub">Câu em đặt với từ hay quên:${sen.map(k=>`<div style="margin-top:4px">${S[k].sen.p?'✓':'✗'} <b>${esc(name(k))}</b>: “${esc(S[k].sen.x)}” <small class="muted">${S[k].sen.d.slice(8)}/${S[k].sen.d.slice(5,7)}</small></div>`).join('')}</div>`:''})()}</div>`;
   }
   if(s){
     if(p.timer)feed.push({at:p.timer.start,c:PFS[p.timer.pf]?PFS[p.timer.pf][1]:'#888',h:`Đang làm <b>${esc(p.timer.title)}</b> <span class="x">· ${mins(runS(p))} phút</span>`});
