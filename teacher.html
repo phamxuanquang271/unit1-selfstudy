@@ -1569,6 +1569,38 @@ function pickSentences(have,onAdd){
     if(!xs.length){alert('Chọn ít nhất một câu.');return}close();onAdd(xs)};
 }
 
+/* ---------- lấy câu ví dụ (kèm bản dịch) từ các bộ từ vựng ---------- */
+let VOCL=null;
+function loadVocl(){if(VOCL)return Promise.resolve(VOCL);if(window.__VOCL)return Promise.resolve(VOCL=window.__VOCL);
+  return new Promise(ok=>{const sc=document.createElement('script');sc.src=new URL('vocab-lists.js',window.HW_URL?new URL(window.HW_URL,location.href):location.href).href;
+    sc.onload=()=>ok(VOCL=window.__VOCL||{});sc.onerror=()=>ok(VOCL={});document.head.appendChild(sc)})}
+async function exampleSources(){
+  const out=[];
+  for(const b of bkIds('vocab'))out.push({title:'Bộ từ · '+b.title,s:(b.items||[]).filter(x=>x.ex).map(x=>({w:x.w,en:x.ex,vi:x.exVi||''}))});
+  const vl=await loadVocl();
+  for(const [p,ws] of Object.entries(vl||{})){const l=LESSONS.find(x=>x.id===p);
+    out.push({title:'Từ vựng · '+(l?l.title:p),s:ws.filter(x=>x.ex).map(x=>({w:x.t,en:x.ex,vi:x.tr||''}))})}
+  return out.filter(x=>x.s.length);
+}
+async function pickExamples(have,onAdd){
+  const src=await exampleSources();if(!src.length){alert('Chưa có bộ từ nào có câu ví dụ.');return}
+  const ov=document.createElement('div');ov.className='edov';ov.style.zIndex=120;
+  ov.innerHTML=`<div class="edbox wide"><h3>Lấy câu ví dụ từ bộ từ</h3>
+    <label>Bộ từ<select id="peR">${src.map((x,i)=>`<option value="${i}">${esc(x.title)} (${x.s.length} câu)</option>`).join('')}</select></label>
+    <label class="achk"><input type="checkbox" id="peAll"> Chọn tất cả câu chưa có</label>
+    <div class="bkSent" id="peL"></div>
+    <div class="edact"><span class="bkMsg" id="peN"></span><button class="btn alt" id="peX">Huỷ</button><button class="btn coral" id="peOk">Thêm câu đã chọn</button></div></div>`;
+  document.body.appendChild(ov);const q=x=>ov.querySelector(x);
+  const draw=()=>{const r=src[+q('#peR').value];q('#peAll').checked=false;
+    q('#peL').innerHTML=r.s.map((x,i)=>{const h=have.has(BK_HASH(x.en));return `<label><input type="checkbox" value="${i}" ${h?'disabled checked':''}><span>${esc(x.en)} <small>· ${esc(x.w)}${h?' · đã có':''}</small>${x.vi?`<br><small>${esc(x.vi)}</small>`:'<br><small class="bad">chưa có bản dịch</small>'}</span></label>`}).join('');cnt()};
+  const cnt=()=>{q('#peN').textContent=`Đã chọn ${ov.querySelectorAll('#peL input:checked:not(:disabled)').length} câu`};
+  q('#peR').onchange=draw;q('#peL').onchange=cnt;
+  q('#peAll').onchange=()=>{ov.querySelectorAll('#peL input:not(:disabled)').forEach(c=>c.checked=q('#peAll').checked);cnt()};draw();
+  const close=()=>ov.remove();q('#peX').onclick=close;ov.onclick=e=>{if(e.target===ov)close()};
+  q('#peOk').onclick=()=>{const r=src[+q('#peR').value];const xs=[...ov.querySelectorAll('#peL input:checked:not(:disabled)')].map(c=>r.s[+c.value]);
+    if(!xs.length){alert('Chọn ít nhất một câu.');return}close();onAdd(xs)};
+}
+
 /* ---------- tạo / sửa một bộ ---------- */
 function bankEdit(kind,b,done){
   const V=kind==='vocab',isNew=!b;b=b||{items:[],tags:[]};
@@ -1581,7 +1613,7 @@ function bankEdit(kind,b,done){
       :'Mỗi dòng một câu: <b>câu tiếng Anh || câu tiếng Việt mẫu || hướng (EV, VE hoặc bỏ trống = cả hai) || gợi ý</b>'}
       <textarea id="bX" spellcheck="false" placeholder="${V?'mitigate | giảm nhẹ, làm dịu | Governments must act to mitigate climate change.\nbiodiversity\nrenewable energy | năng lượng tái tạo':'Since the art of map-making began, maps have largely been made for explorers. || Từ khi nghề vẽ bản đồ ra đời, bản đồ chủ yếu được làm cho các nhà thám hiểm.\nTôi đã sống ở Hà Nội được 5 năm. || I have lived in Hanoi for five years. || VE || thì hiện tại hoàn thành'}">${esc(V?vocabText(b.items):trText(b.items))}</textarea></label>
     <div class="bkTools">${V?`<button class="btn sm alt" id="bAI">✨ AI điền nghĩa, phiên âm, ví dụ còn thiếu</button>`
-      :`<button class="btn sm alt" id="bRd">📖 Lấy câu từ bài đọc</button><button class="btn sm alt" id="bAI">✨ AI dịch nháp phần còn thiếu</button>`}<span class="bkMsg" id="bM"></span></div>
+      :`<button class="btn sm alt" id="bRd">📖 Lấy câu từ bài đọc</button><button class="btn sm alt" id="bEx">🃏 Lấy câu ví dụ từ bộ từ</button><button class="btn sm alt" id="bAI">✨ AI dịch nháp phần còn thiếu</button>`}<span class="bkMsg" id="bM"></span></div>
     <div class="bkPrev" id="bP"></div>
     <div class="edact">${isNew?'':`<button class="btn sm red" id="bDel" style="margin-right:auto">Xoá bộ</button>`}<button class="btn alt" id="bC">Huỷ</button><button class="btn coral" id="bS">${isNew?'Tạo bộ':'Lưu thay đổi'}</button></div></div>`;
   document.body.appendChild(ov);const q=x=>ov.querySelector(x),msg=t=>q('#bM').textContent=t;
@@ -1595,6 +1627,9 @@ function bankEdit(kind,b,done){
     catch(e){msg('Chưa điền được: '+(e.message||e))}finally{btn.disabled=false}};
   if(!V)q('#bRd').onclick=()=>{const have=new Set(parse().items.map(x=>x.id));
     pickSentences(have,xs=>{const ta=q('#bX');ta.value=(ta.value.trim()?ta.value.replace(/\s+$/,'')+'\n':'')+xs.map(s=>s+' || ').join('\n');prev();msg(`Đã thêm ${xs.length} câu. Bấm "AI dịch nháp" để có câu tiếng Việt mẫu.`)})};
+  if(!V)q('#bEx').onclick=()=>{const have=new Set(parse().items.map(x=>x.id));
+    pickExamples(have,xs=>{const ta=q('#bX');ta.value=(ta.value.trim()?ta.value.replace(/\s+$/,'')+'\n':'')+xs.map(x=>x.en+' || '+x.vi).join('\n');prev();
+      const miss=xs.filter(x=>!x.vi).length;msg(`Đã thêm ${xs.length} câu kèm bản dịch.${miss?` ${miss} câu chưa có bản dịch: bấm "AI dịch nháp".`:''}`)})};
   if(q('#bDel'))q('#bDel').onclick=async()=>{const used=HWC.filter(c=>((V?c.vsets:c.tsets)||[]).includes(b.id));
     if(!confirm(`Xoá bộ "${b.title}"?${used.length?`\nBộ này đang giao cho: ${used.map(c=>c.name).join(', ')}. Học sinh sẽ không thấy nữa (kết quả đã ôn vẫn giữ).`:''}`))return;
     try{await F.deleteDoc(D('hw_board',b.id));for(const c of used)await F.updateDoc(D('hw_board','c_'+c.code),V?{vsets:c.vsets.filter(x=>x!==b.id)}:{tsets:c.tsets.filter(x=>x!==b.id)});
