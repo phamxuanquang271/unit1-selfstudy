@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi">
-<head><script id="vchk">(function(){var V='20261211135646';window.__BUILD=V;
+<head><script id="vchk">(function(){var V='20261211152129';window.__BUILD=V;
 if(location.protocol==='file:')return;
 var K='vchk:'+location.pathname,top=window.top===window,last=Date.now(),shown=false;
 function get(){var u=new URL('version.json',location.href);u.searchParams.set('t',Date.now());
@@ -128,6 +128,27 @@ tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--slate)}
 #tview iframe{flex:1;width:100%;border:0;background:#fff}
 .tvbar{display:flex;gap:12px;align-items:center;padding:10px 16px;color:#cdd5cf;font-size:13.5px;flex-wrap:wrap}
 .tvbar b{color:#fff;font-size:15px}.tvbar span{flex:1}
+/* bài làm của một học sinh, mở ngay trong lớp */
+#wk{position:fixed;inset:0;z-index:90;background:var(--bg,#f6f3ec);display:flex;flex-direction:column}
+.wkbar{display:flex;gap:12px;align-items:center;padding:12px 20px;background:var(--night);color:#cdd5cf;font-size:13.5px;flex-wrap:wrap}
+.wkbar b{color:#fff;font-size:16px}.wkbar span{flex:1}
+.wkbar .btn{background:#fff;color:var(--night);border-color:#fff}
+.wkbody{flex:1;overflow:auto;padding:16px 20px 40px}
+.wkbody #detail{max-width:1000px;margin:0 auto}
+#wk .stick{top:0}
+.wkrow{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.wkrow:first-of-type{border-top:0}
+.wkrow .t{flex:1;min-width:0}.wkrow .t b{display:block;font-weight:600}
+.tk .vw{margin-top:6px;border:1px solid var(--c);background:#fff;color:var(--ink,#1d2a24);border-radius:8px;font:inherit;font-size:11.5px;font-weight:600;padding:3px 8px;cursor:pointer;white-space:nowrap}
+.tk .vw:hover{background:var(--c);color:#fff}
+.eff{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:2px 10px;white-space:nowrap}
+.eff.good{background:#e8f4ec;color:#2f7a4c}.eff.ok{background:#fdf3dc;color:#9a6a00}.eff.warn{background:#fcebe8;color:#c0392b}
+.lgtop{display:flex;gap:10px;align-items:flex-start;font-size:13.5px}.lgtop .eff{font-size:13px;margin-top:1px}
+.lgsum{margin:8px 0 6px;font-size:13.3px;color:var(--muted)}.lgsum b{color:var(--ink)}
+.lg{border-top:1px solid var(--line);padding:9px 0}
+.lgh{font-size:13.5px}.lgs{display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:2px}.lgs b{color:var(--ink)}
+.lge{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.lge span{font-size:12px;background:var(--soft);border-radius:8px;padding:2px 8px}
+.lge small{color:var(--muted)}.bad{color:#c0392b}.lge span.bad{background:#fcebe8}.okc{color:#2f7a4c}.lge span.okc{background:#e8f4ec}
 @media(max-width:600px){main{padding:16px 16px 80px}.bar{padding:10px 16px}h1{font-size:23px}.it{grid-template-columns:30px 1fr}.it .ov{grid-column:2}}
 
 /* ===== Lớp & bài tập (teacher-hw.js) ===== */
@@ -275,14 +296,14 @@ const F=await import(B+'firebase-firestore.js');
 const fbApp=initializeApp(window.__FB,'teacher');const auth=A.getAuth(fbApp),db=F.getFirestore(fbApp);
 const D=(c,id)=>F.doc(db,c,id);
 
-let ME=null,BOARD=[],BANNED=[],CUR=null;
+let ME=null,CUR=null;
 A.onAuthStateChanged(auth,async u=>{
   ME=u;$('#who').innerHTML=u?`${esc(u.email||u.uid)} · <a href="#" id="out" >Đăng xuất</a>`:'';
   if($('#out'))$('#out').onclick=async e=>{e.preventDefault();await A.signOut(auth)};
   if(!u||u.isAnonymous){login();return}
   let ok=false,why='';try{ok=(await F.getDoc(D('admins',u.uid))).exists();if(!ok)why='missing'}catch(e){ok=false;why=e.code||e.message||'error'}
   if(!ok){noRight(u,why);return}
-  location.hash==='#cham'?loadAll():hwView();
+  hwView();
 });
 function login(){
   app.innerHTML=`<div class="card" style="max-width:520px"><h2>Trang giáo viên</h2><p>Đăng nhập bằng tài khoản Google của giáo viên để xem và chấm bài học sinh.</p><button class="btn" id="g">Đăng nhập Google</button><p class="muted" id="err"></p></div>`;
@@ -304,45 +325,28 @@ function noRight(u,why){
   $('#cp').onclick=()=>{navigator.clipboard.writeText(u.uid);$('#cp').textContent='Đã copy'};
 }
 
-async function loadAll(){
-  app.innerHTML='<div class="card">Đang tải danh sách học sinh…</div>';
-  const [b,bn]=await Promise.all([F.getDocs(F.collection(db,C('board'))),F.getDocs(F.collection(db,C('banned')))]);
-  BOARD=b.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.score|0)-(a.score|0));
-  BANNED=bn.docs.map(d=>({id:d.id,...d.data()}));
-  app.innerHTML=`<div class="row" style="margin-bottom:12px"><h1>Bài làm của học sinh</h1><select id="lesson" style="font:inherit;font-size:16px;padding:6px 10px;border-radius:8px;border:1.5px solid var(--field-bd);background:var(--field)">${LESSONS.map(x=>`<option value="${x.id}" ${x.id===L.id?'selected':''}>${esc(x.title)}</option>`).join('')}</select><span class="muted">${BOARD.length} học sinh</span><button class="btn alt sm" id="rl">Tải lại</button><button class="btn red sm" id="bulk" hidden>Xoá các em đã chọn</button></div>
-   <div class="layout"><div class="card list"><table id="lst"><tr><th><input type="checkbox" id="pickAll" title="Chọn tất cả"></th><th>#</th><th>Học sinh</th><th>Điểm</th><th>Câu</th><th>Cập nhật</th></tr>
-   ${BOARD.map((r,i)=>`<tr data-id="${r.id}" class="${CUR&&CUR.id===r.id?'sel':''}"><td><input type="checkbox" class="pick" value="${r.id}"></td><td>${i+1}</td><td><b>${esc(r.name)}</b><div class="muted">${r.mode==='google'?'Google':'Chỉ tên'}</div></td><td><b>${r.score|0}</b></td><td>${r.answered|0}</td><td class="muted">${fmt(r.updated)}</td></tr>`).join('')||'<tr><td colspan="6" class="muted">Chưa có học sinh nào.</td></tr>'}
-   </table>${BANNED.length?`<div style="padding:12px"><div class="sec">ĐANG BỊ CHẶN</div>${BANNED.map(x=>`<div class="row" style="justify-content:space-between;padding:4px 0"><a href="#" data-openb="${x.id}">${esc(x.name||x.id)}</a><button class="btn sm alt" data-unban="${x.id}">Bỏ chặn</button></div>`).join('')}</div>`:''}</div>
-   <div id="detail"><div class="card muted">Chọn một học sinh ở bên trái để xem bài làm.</div></div></div>`;
-  $('#rl').onclick=loadAll;
-  $('#lesson').onchange=ev=>{L=LESSONS.find(x=>x.id===ev.target.value);SECS=L.sections||[];CUR=null;try{localStorage.setItem('tc:lesson',L.id)}catch(e){}loadAll()};
-  $$('#lst tr[data-id]').forEach(tr=>tr.onclick=ev=>{if(ev.target.classList.contains('pick'))return;open(tr.dataset.id)});
-  const picked=()=>$$('.pick:checked').map(x=>x.value);
-  const upd=()=>{const n=picked().length;$('#bulk').hidden=!n;$('#bulk').textContent=`Xoá ${n} em đã chọn`};
-  $$('.pick').forEach(x=>x.onchange=upd);
-  $('#pickAll').onchange=ev=>{$$('.pick').forEach(x=>x.checked=ev.target.checked);upd()};
-  $('#bulk').onclick=async()=>{const ids=picked();if(!ids.length)return;
-    if(!confirm(`Xoá ${ids.length} học sinh khỏi bảng xếp hạng và xoá bài làm của các em? (Không chặn: các em vẫn vào làm lại từ đầu được.)`))return;
-    $('#bulk').disabled=true;$('#bulk').textContent='Đang xoá…';
-    try{for(const id of ids)await removeOne(id);if(CUR&&ids.includes(CUR.id))CUR=null}catch(e){alert('Chưa xoá được: '+(e.code||e.message))}
-    loadAll()};
-  $$('[data-unban]').forEach(b=>b.onclick=async()=>{await F.deleteDoc(D(C('banned'),b.dataset.unban));loadAll()});
-  $$('[data-openb]').forEach(a=>a.onclick=ev=>{ev.preventDefault();open(a.dataset.openb)});
-  if(CUR&&(BOARD.find(r=>r.id===CUR.id)||BANNED.find(r=>r.id===CUR.id)))open(CUR.id);
-}
 const fmt=t=>t&&t.toDate?t.toDate().toLocaleString('vi-VN',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
 
-async function open(uid){
-  $$('#lst tr').forEach(tr=>tr.classList.toggle('sel',tr.dataset.id===uid));
-  const row=BOARD.find(r=>r.id===uid)||null;$('#detail').innerHTML='<div class="card">Đang tải bài làm…</div>';
-  const [p,r]=await Promise.all([F.getDoc(D(C('progress'),uid)),F.getDoc(D(C('review'),uid))]);
-  let data={};try{data=p.exists()?JSON.parse(p.data().data):{}}catch(e){}
-  const st=k=>{try{return JSON.parse(data[L.id+':'+k])}catch(e){return null}};
-  const rv=r.exists()?r.data():{};
-  const first=L.kind==='reading'?(data.first||{}):(st('first')||{});
-  CUR={id:uid,row,st,raw:data,pr:data.practice||{ans:{},marks:{}},first,ov:{...(rv.ov||{})},notes:{...(rv.notes||{})},resetAt:rv.resetAt||0,dirty:false};
-  render();
+/* ---------- bài làm của một học sinh trong một bài đã giao (mở ngay trong lớp) ---------- */
+let WKBACK=null;
+function closeWork(){const w=$('#wk');if(w)w.remove();document.body.style.overflow='';CUR=null}
+async function openWork(lid,uid,name,onClose){
+  const les=LESSONS.find(x=>x.id===lid);if(!les){alert('Không tìm thấy bài này trên trang lớp.');return}
+  L=les;SECS=L.sections||[];closeWork();WKBACK=onClose||null;
+  document.body.insertAdjacentHTML('beforeend',`<div id="wk"><div class="wkbar"><b>${esc(name)}</b><span>${esc(L.title)}</span><button class="btn sm" id="wkClose">← Về lớp</button></div><div class="wkbody"><div id="detail"><div class="card">Đang tải bài làm…</div></div></div></div>`);
+  document.body.style.overflow='hidden';
+  $('#wkClose').onclick=()=>{if(CUR&&CUR.dirty&&!confirm('Thầy/cô chưa bấm "Lưu chấm lại". Vẫn đóng?'))return;closeWork();onClose&&onClose()};
+  try{
+    const [bd,p,r]=await Promise.all([F.getDoc(D(C('board'),uid)),F.getDoc(D(C('progress'),uid)),F.getDoc(D(C('review'),uid))]);
+    let data={};try{data=p.exists()?JSON.parse(p.data().data):{}}catch(e){}
+    const st=k=>{try{return JSON.parse(data[L.id+':'+k])}catch(e){return null}};
+    const rv=r.exists()?r.data():{};
+    const first=L.kind==='reading'?(data.first||{}):(st('first')||{});
+    CUR={id:uid,name,onBoard:bd.exists(),st,raw:data,pr:data.practice||{ans:{},marks:{}},first,ov:{...(rv.ov||{})},notes:{...(rv.notes||{})},resetAt:rv.resetAt||0,dirty:false};
+    render();
+  }catch(e){$('#detail').innerHTML=`<div class="card">Chưa tải được bài làm: ${esc(e.code||e.message)}</div>`}
 }
+window.openWork=openWork;
 function score(){const all={...CUR.first,...CUR.ov},v=Object.values(all);return {score:v.filter(Boolean).length,answered:v.length}}
 function fmtAns(e,k,u){
   if(u==null||u==='')return '<i class="muted">(chưa trả lời)</i>';
@@ -367,9 +371,10 @@ function ovBtns(key){const v=key in CUR.ov?CUR.ov[key]:null;
 function chip(key){const auto=CUR.first[key],v=key in CUR.ov?CUR.ov[key]:auto;
   if(v==null)return '<span class="chip na">chưa làm</span>';return `<span class="chip ${v?'ok':'no'}">${v?'Đúng':'Sai'}${key in CUR.ov?' (GV)':''}</span>`}
 function render(){
-  const c=CUR,s=score(),bn=BANNED.find(x=>x.id===c.id),name=c.row?c.row.name:(bn&&bn.name)||c.id;
-  let html=`<div class="stick row"><div><b>${esc(name)}</b> · <b class="big">${s.score}</b> điểm · ${s.answered} câu đã làm${c.dirty?' · <span >chưa lưu</span>':''}</div>
-   <div class="row" style="margin-left:auto"><label class="muted" ><input type="checkbox" id="onlyBad"> Chỉ hiện câu sai</label><button class="btn sm gilt" id="viewAs" title="Mở đúng trang học sinh đã làm, ở chế độ chỉ xem">👁 Xem giao diện học sinh</button><button class="btn sm" id="save" ${c.dirty?'':'disabled'}>Lưu chấm lại</button><button class="btn sm alt" style="color:#f4ecdb;border-color:#f4ecdb" id="reset" title="Giữ tên trên bảng, xoá bài làm, điểm về 0">Cho làm lại từ đầu</button><button class="btn sm red" id="del" title="Xoá khỏi bảng xếp hạng và xoá bài làm; em vẫn vào làm lại được">Xoá học sinh</button><button class="btn sm alt" style="color:#f1a0a0;border-color:#f1a0a0" id="ban" title="Dùng cho tên giả: ẩn khỏi bảng xếp hạng, không cho gửi điểm nữa">${BANNED.some(x=>x.id===c.id)?'Bỏ chặn':'Chặn'}</button></div></div>`;
+  const c=CUR,s=score(),name=c.name;
+  let html=`<div class="stick row"><div><b class="big">${s.score}</b> câu đúng · ${s.answered} câu đã làm${c.dirty?' · <b style="color:var(--late,#c0532b)">chưa lưu</b>':''}</div>
+   <div class="row" style="margin-left:auto"><label class="muted" ><input type="checkbox" id="onlyBad"> Chỉ hiện câu sai</label><button class="btn sm alt" id="viewAs" title="Mở đúng trang học sinh đã làm, ở chế độ chỉ xem">👁 Xem giao diện của em</button><button class="btn sm alt" id="reset" title="Xoá bài làm của em ở bài này, điểm về 0">Cho làm lại từ đầu</button><button class="btn sm" id="save" ${c.dirty?'':'disabled'}>Lưu chấm lại</button></div></div>`;
+  try{html+=logHTML(PRG[c.id]||{},L.id)}catch(e){}
   let any=false;
   if(L.kind==='reading'){const R=L.reading;
     const keys=R.nums.map(String).filter(n=>(n in c.first)||(n in c.ov)||(c.pr.ans&&n in c.pr.ans));
@@ -426,7 +431,7 @@ function render(){
   $('#onlyBad').onchange=ev=>{CUR.onlyBad=ev.target.checked;$('#detail').classList.toggle('hide-ok',CUR.onlyBad)};
   $$('.ov button').forEach(b=>b.onclick=()=>{const key=b.closest('.ov').dataset.key;if(b.dataset.v==='')delete CUR.ov[key];else CUR.ov[key]=+b.dataset.v;CUR.dirty=true;const y=scrollY;render();scrollTo(0,y)});
   $$('textarea[data-note]').forEach(t=>t.oninput=()=>{const id=t.dataset.note;if(t.value.trim())CUR.notes[id]=t.value;else delete CUR.notes[id];CUR.dirty=true;$('#save').disabled=false});
-  $('#viewAs').onclick=viewAs;$('#save').onclick=save;$('#reset').onclick=resetStudent;$('#del').onclick=delStudent;$('#ban').onclick=banStudent;
+  $('#viewAs').onclick=viewAs;$('#save').onclick=save;$('#reset').onclick=resetStudent;
 }
 /* ---------- phần chấm tự động (câu viết, thư, luyện dịch, flashcard) ---------- */
 const lis=a=>(Array.isArray(a)?a:a?[a]:[]).filter(x=>typeof x==='string'&&x.trim());
@@ -472,7 +477,7 @@ function viewData(name){
   if(r.tr)d['tr:'+t]=JSON.stringify(r.tr);if(r.fc)d['fc:'+t]=JSON.stringify(r.fc);return d;
 }
 function viewAs(){
-  const bn=BANNED.find(x=>x.id===CUR.id),name=CUR.row?CUR.row.name:(bn&&bn.name)||'học sinh';
+  const name=CUR.name||'học sinh';
   try{sessionStorage.setItem('tv:data',JSON.stringify(viewData(name)));sessionStorage.setItem('tv:name',name)}catch(e){alert('Trình duyệt không cho mở chế độ xem: '+e.message);return}
   const old=$('#tview');if(old)old.remove();
   document.body.insertAdjacentHTML('beforeend',`<div id="tview"><div class="tvbar"><b>👁 Giao diện của ${esc(name)}</b><span>${esc(L.title)} · chỉ xem: thao tác trong khung này không làm thay đổi bài của em</span><button class="btn sm gilt" id="tvClose">Đóng ✕</button></div><iframe src="${L.url}${L.url.includes('?')?'&':'?'}view=1&t=${Date.now()}${L.kind==='reading'?'#practice':'#home'}" title="Giao diện học sinh"></iframe></div>`);
@@ -484,34 +489,19 @@ async function save(){
   const b=$('#save');b.disabled=true;b.textContent='Đang lưu…';
   try{const s=score();
     await F.setDoc(D(C('review'),CUR.id),{ov:CUR.ov,notes:CUR.notes,resetAt:CUR.resetAt||0,updated:F.serverTimestamp()});
-    if(CUR.row)await F.updateDoc(D(C('board'),CUR.id),{score:s.score,answered:Math.min(400,s.answered)});
-    CUR.dirty=false;const r=BOARD.find(x=>x.id===CUR.id);if(r){r.score=s.score;r.answered=s.answered}
-    render();const tr=$(`#lst tr[data-id="${CUR.id}"]`);if(tr){tr.children[3].innerHTML=`<b>${s.score}</b>`;tr.children[4].textContent=s.answered}
+    if(CUR.onBoard)await F.updateDoc(D(C('board'),CUR.id),{score:s.score,answered:Math.min(400,s.answered)});
+    if(LPROG[L.id])LPROG[L.id][CUR.id]=s.answered;
+    CUR.dirty=false;const y=$('.wkbody').scrollTop;render();$('.wkbody').scrollTop=y;
   }catch(e){alert('Chưa lưu được: '+(e.code||e.message));b.disabled=false;b.textContent='Lưu chấm lại'}
 }
 async function resetStudent(){
-  if(!confirm(`Xoá toàn bộ bài làm của "${CUR.row?CUR.row.name:CUR.id}" để em làm lại từ đầu? Lần tới em mở trang, bài trên máy của em cũng bị xoá.`))return;
-  try{await F.setDoc(D(C('review'),CUR.id),{ov:{},notes:{},resetAt:Date.now(),updated:F.serverTimestamp()});
-    await F.deleteDoc(D(C('progress'),CUR.id));
-    if(CUR.row)await F.updateDoc(D(C('board'),CUR.id),{score:0,answered:0,done:0});
-    loadAll();open(CUR.id)}catch(e){alert('Chưa làm được: '+(e.code||e.message))}
-}
-/* Xoá: bỏ khỏi bảng + xoá bài làm; lần tới em mở trang, bài trên máy cũng bị xoá (em làm lại từ đầu) */
-async function removeOne(id){
-  await F.setDoc(D(C('review'),id),{ov:{},notes:{},resetAt:Date.now(),updated:F.serverTimestamp()});
-  await Promise.all([F.deleteDoc(D(C('board'),id)),F.deleteDoc(D(C('progress'),id))]);
-}
-async function delStudent(){
-  const name=CUR.row?CUR.row.name:CUR.id;
-  if(!confirm(`Xoá "${name}" khỏi bảng xếp hạng và xoá bài làm của em? (Không chặn: em vẫn vào làm lại từ đầu được.)`))return;
-  try{await removeOne(CUR.id);CUR=null;loadAll()}catch(e){alert('Chưa xoá được: '+(e.code||e.message))}
-}
-/* Chặn: dành cho tên giả. Ẩn khỏi bảng, không cho gửi điểm; bài làm vẫn giữ để xem */
-async function banStudent(){
-  const name=CUR.row?CUR.row.name:(BANNED.find(x=>x.id===CUR.id)||{}).name||CUR.id;
-  if(BANNED.some(x=>x.id===CUR.id)){await F.deleteDoc(D(C('banned'),CUR.id));loadAll();return}
-  if(!confirm(`Chặn "${name}"? Tên này sẽ bị ẩn khỏi bảng xếp hạng và không gửi điểm được nữa. Bỏ chặn được ở danh sách "Đang bị chặn".`))return;
-  try{await F.setDoc(D(C('banned'),CUR.id),{name,at:F.serverTimestamp()});await F.deleteDoc(D(C('board'),CUR.id));loadAll()}catch(e){alert('Chưa chặn được: '+(e.code||e.message))}
+  if(!confirm(`Xoá toàn bộ bài làm của "${CUR.name}" ở ${L.title} để em làm lại từ đầu? Lần tới em mở trang, bài trên máy của em cũng bị xoá.`))return;
+  const {id,name}=CUR;
+  try{await F.setDoc(D(C('review'),id),{ov:{},notes:{},resetAt:Date.now(),updated:F.serverTimestamp()});
+    await F.deleteDoc(D(C('progress'),id));
+    if(CUR.onBoard)await F.updateDoc(D(C('board'),id),{score:0,answered:0,done:0});
+    if(LPROG[L.id])LPROG[L.id][id]=0;
+    openWork(L.id,id,name,WKBACK)}catch(e){alert('Chưa làm được: '+(e.code||e.message))}
 }
 /* Ảnh đại diện dùng chung (trang học sinh + trang giáo viên).
    Giá trị lưu: 'e:<số hình>:<số màu>' (hình có sẵn) hoặc 'data:image/jpeg;base64,…' (ảnh tải lên, đã thu nhỏ 128px).
@@ -1142,6 +1132,44 @@ const hmTxt=s=>{const m=mins(s);return m<60?`${m}′`:`${Math.floor(m/60)}g${m%6
 const daySecs=(p,k)=>Object.values(((p||{}).time||{})[k]||{}).reduce((a,b)=>a+(+b||0),0);
 const runS=p=>p&&p.timer?Math.min(4*3600,(Date.now()-p.timer.start)/1000):0;
 
+/* ===== nhật ký làm bài (kit/watch.js → hw_progress.data.wlog) và đánh giá chăm chỉ ===== */
+function effortOf(p,lid){
+  const W=Array.isArray(p&&p.wlog)?p.wlog:[];
+  const ev=W.filter(e=>e.l===lid&&(['ses','fast','away','flash','paste'].includes(e.k)||(e.k==='n'&&['fast','away','flash'].includes(e.t)))),ses=ev.filter(e=>e.k==='ses').sort((a,b)=>a.s-b.s);
+  const cnt=k=>ev.filter(e=>e.k===k).length,sum=(k,f)=>ev.filter(e=>e.k===k).reduce((a,e)=>a+(e[f]|0),0);
+  const fastN=cnt('fast'),fastQ=sum('fast','n'),away=cnt('away'),awayS=sum('away','s');
+  const paste=cnt('paste'),flashN=cnt('flash'),flashQ=sum('flash','n'),idle=ses.filter(x=>!x.q&&x.a>=60).length;
+  const ans=ses.reduce((a,x)=>a+(x.q|0),0),act=ses.reduce((a,x)=>a+(x.a|0),0),days=new Set(ses.map(x=>isoDay(new Date(x.s)))).size;
+  const pts=fastN+(away>=3?1:0)+(away>=6?1:0)+(paste>=2?1:0)+flashN;
+  const why=[];
+  if(fastQ)why.push(`${fastQ} câu trả lời dưới 3 giây`);
+  if(away)why.push(`rời trang ${away} lần khi đang làm (${Math.max(1,Math.round(awayS/60))}′)`);
+  if(flashQ)why.push(`${flashQ} thẻ bấm Đã thuộc dưới 2 giây`);
+  if(paste)why.push(`cố dán chữ ${paste} lần`);
+  if(idle)why.push(`${idle} lần mở bài mà không làm câu nào`);
+  const lv=!ses.length?'none':pts>=3?'warn':pts>=1?'ok':'good';
+  return {lv,lbl:{none:'Chưa có nhật ký',warn:'Cần để ý',ok:'Bình thường',good:'Chăm chỉ'}[lv],why,ev,ses,ans,act,days,first:ses[0]?ses[0].s:0};
+}
+const effChip=e=>`<span class="eff ${e.lv}" title="${esc(e.why.join(' · ')||'Không có dấu hiệu làm vội')}">${e.lbl}</span>`;
+function logHTML(p,lid){
+  const e=effortOf(p,lid);
+  if(e.lv==='none')return `<div class="sec">📓 NHẬT KÝ LÀM BÀI</div><div class="card ex"><p class="muted" style="margin:0">Chưa có nhật ký cho bài này. Nhật ký bắt đầu ghi từ lần em mở bài sau khi trang được cập nhật.</p></div>`;
+  const dt=t=>{const d=new Date(t);return `${DSHORT[d.getDay()]} ${pad2(d.getDate())}/${pad2(d.getMonth()+1)}`},hm=t=>{const d=new Date(t);return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`};
+  const NL={fast:'Trả lời quá nhanh',away:'Rời trang',flash:'Lật thẻ vội'};
+  const lab=x=>({fast:`🐢 ${x.n} câu liền trả lời dưới 3 giây`,away:`👀 rời trang ${x.s>=90?Math.round(x.s/60)+' phút':(x.s|0)+' giây'}`,paste:'✍️ cố dán chữ',
+    flash:`🃏 ${x.n} thẻ bấm Đã thuộc dưới 2 giây`,n:`💬 được nhắc “${NL[x.t]||x.t}” (${x.lv===2?'hộp nhắc':'thanh nhắc'})`}[x.k]||x.k);
+  const bad=x=>['fast','away','paste','flash'].includes(x.k);
+  const rows=e.ses.slice().reverse().map(x=>{const inS=e.ev.filter(y=>y.k!=='ses'&&y.at>=x.s-60000&&y.at<=x.e+90000&&(!y.p||y.p===x.p)).sort((a,b)=>a.at-b.at);
+    return `<div class="lg"><div class="lgh"><b>${dt(x.s)}</b> ${hm(x.s)}–${hm(x.e)} <span class="muted">· ${esc(x.p||'')}</span></div>
+      <div class="lgs"><span>thực học <b>${Math.max(1,Math.round(x.a/60))}′</b></span><span><b>${x.q|0}</b> câu</span>${x.aw?`<span class="bad">rời trang ${x.aw} lần</span>`:''}${!x.q&&x.a>=60?'<span class="bad">không làm câu nào</span>':''}</div>
+      ${inS.length?`<div class="lge">${inS.map(y=>`<span class="${bad(y)?'bad':y.k==='good'?'okc':''}">${esc(lab(y))} <small>${hm(y.at)}</small></span>`).join('')}</div>`:''}</div>`}).join('');
+  return `<div class="sec">📓 NHẬT KÝ LÀM BÀI</div><div class="card ex">
+    <div class="lgtop">${effChip(e)}<div>${e.why.length?e.why.map(esc).join(' · '):'Không thấy dấu hiệu làm vội.'}</div></div>
+    <div class="lgsum">Mở bài lần đầu <b>${dt(e.first)} ${hm(e.first)}</b> · học vào <b>${e.days}</b> ngày · thực học <b>${hmTxt(e.act)}</b> · <b>${e.ans}</b> câu đã làm</div>
+    ${rows}</div>`;
+}
+window.logHTML=logHTML;
+
 /* ===== Tài khoản học sinh do giáo viên cấp =====
    Firebase Email/Password với email giả <tên đăng nhập>@<authDomain>. Tạo bằng một app Firebase phụ
    (giáo viên vẫn đăng nhập ở app chính). Mật khẩu lưu ở hw_review/<uid> để giáo viên tra lại / đổi / xoá. */
@@ -1168,19 +1196,10 @@ async function mkStudent(code,name,user,pw){
   return u.uid}
 const accText=(a,name)=>`Bài tập về nhà — ${name}\nTrang: ${HW_URL}\nTên đăng nhập: ${a.user}\nMật khẩu: ${a.pw}`;
 
-/* ===== chuyển giữa "Lớp & bài tập" (mặc định) và "Chấm bài chi tiết" ===== */
-{const bar=$('header .bar');bar.insertAdjacentHTML('beforeend',`<button class="btn sm gilt" id="hwNav" hidden></button>`);
- const sync=()=>{const b=$('#hwNav');b.hidden=!ME||ME.isAnonymous;b.textContent=location.hash==='#cham'?'← Lớp & bài tập':'Chấm bài chi tiết →'};
- $('#hwNav').onclick=()=>{if(location.hash==='#cham'){history.replaceState(null,'',location.pathname+location.search);hwView()}else{location.hash='cham';loadAll()}sync()};
- window.__hwNavSync=sync;
- A.onAuthStateChanged(auth,()=>setTimeout(sync,0));}
-
 let TAV=null;const SAV=id=>(PRG[id]||{}).av||'';
 let HWB=[];   // kho bộ từ / bộ câu (teacher-bank.js)
 let HWC=[],HWS=[],ACC={},PRG={},PRGT={},LPROG={},SELC=localStorage.getItem('tc:cls')||'',SELS='',WK=0,ADDDAY='';
 async function hwView(){
-  if(location.hash==='#cham')history.replaceState(null,'',location.pathname+location.search);
-  window.__hwNavSync&&window.__hwNavSync();
   if(!app.querySelector('.gh'))app.innerHTML='<div class="card">Đang tải các lớp…</div>';
   let docs;try{docs=(await F.getDocs(F.collection(db,'hw_board'))).docs.map(d=>({id:d.id,...d.data()}))}
   catch(e){app.innerHTML=`<div class="card">Chưa tải được: ${esc(e.code||e.message)}</div>`;return}
@@ -1313,7 +1332,7 @@ function classMain(c){
   const sesOf=id=>{const l=(p.ses||[]).filter(x=>x.id===id);return {sec:l.reduce((a,x)=>a+(x.sec|0),0),over:l.some(x=>x.over)}};
   const tkCard=(a,dayK)=>{const pf=pfOfA(a);let x=stOf(a,s);
     const dl=dlOf(a,s);if(dl&&dayK){const y=dl.days.find(z=>z.k===dayK),i=dl.days.indexOf(y);if(y)x={k:y.ok?'ok':y.past?'late':y.today&&y.s?'do':'no',t:`N${i+1}/${dl.days.length} · ${Math.floor(y.s/60)}/${a.daily}′`,done:x.done}}
-    return `<div class="tk ${x.done?'done':''}" style="--c:${PFS[pf][1]}" data-edit="${esc(a.id)}" title="Bấm để sửa${a.note?' · '+esc(a.note):''}"><b>${esc(a.title)}</b><div class="r"><span>${esc(PFS[pf][0])}${a.days>0&&a.daily?` · ${a.daily}′/ngày`:a.min?(a.close?' · ⏱'+a.min+'′':' · '+a.min+'′'):''}</span><span class="st ${x.k}">${esc(x.t)}</span></div>${sesOf(a.id).sec>=60||sesOf(a.id).over?`<div class="r"><span>⏲ đo ${mins(sesOf(a.id).sec)}′</span>${sesOf(a.id).over?'<span class="st late">quá giờ</span>':''}</div>`:''}
+    return `<div class="tk ${x.done?'done':''}" style="--c:${PFS[pf][1]}" data-edit="${esc(a.id)}" title="Bấm để sửa${a.note?' · '+esc(a.note):''}"><b>${esc(a.title)}</b><div class="r"><span>${esc(PFS[pf][0])}${a.days>0&&a.daily?` · ${a.daily}′/ngày`:a.min?(a.close?' · ⏱'+a.min+'′':' · '+a.min+'′'):''}</span><span class="st ${x.k}">${esc(x.t)}</span></div>${pf==='site'&&s?`<button class="vw" data-work="${esc(a.lesson)}" title="Xem và chấm bài của ${esc(s.name)}">📝 Xem bài</button>`:''}${sesOf(a.id).sec>=60||sesOf(a.id).over?`<div class="r"><span>⏲ đo ${mins(sesOf(a.id).sec)}′</span>${sesOf(a.id).over?'<span class="st late">quá giờ</span>':''}</div>`:''}
       <button class="x" data-unas="${esc(a.id)}" title="Bỏ việc này">✕</button>${a.url&&pf!=='site'?`<a class="lk" href="${esc(a.url)}" target="_blank" rel="noopener" title="Mở link">↗</a>`:''}</div>`};
   const ownCard=o=>`<div class="tk ${o.done?'done':''}" style="--c:${PFS.own[1]}"><b>${esc(o.title)}</b><div class="r"><span>Em tự thêm</span><span class="st ${o.done?'ok':'no'}">${o.done?'✓'+(o.done.min?' '+o.done.min+'′':''):'Chưa'}</span></div></div>`;
   const ownDay=o=>o.done?isoDay(new Date(o.done.at)):(o.due||'');
@@ -1373,10 +1392,13 @@ function classMain(c){
         ${c.assign.filter(a=>a.days>0&&a.start?(dk[i]>=a.start&&dk[i]<=a.due):a.due===dk[i]).map(a=>tkCard(a,dk[i])).join('')}${own.filter(o=>ownDay(o)===dk[i]).map(ownCard).join('')}
         <button class="plus" data-day="${dk[i]}" title="Giao việc vào ngày này">＋</button></div>`).join('')}</div>
     </div>
+    ${(()=>{const ls=s?[...new Map(c.assign.filter(a=>pfOfA(a)==='site').map(a=>[a.lesson,a])).values()]:[];if(!ls.length)return '';
+      return `<div class="card"><div class="lbl">Bài làm trên trang lớp${st.length>1?' · '+esc(s.name):''}</div>
+        ${ls.map(a=>{const x=stOf(a,s),n=Math.min((LPROG[a.lesson]||{})[s.id]|0,a.total|0);
+          return `<div class="wkrow"><div class="t"><b>${esc(a.title)}</b><span class="muted">${n}/${a.total} câu đã làm${a.due?' · hạn '+a.due.slice(8)+'/'+a.due.slice(5,7):''}</span></div>${(e=>e.lv==='none'?'':effChip(e))(effortOf(p,a.lesson))}<span class="st ${x.k}">${esc(x.t)}</span><button class="btn sm" data-work="${esc(a.lesson)}">Xem bài →</button></div>`}).join('')}</div>`})()}
     <div class="gtwo">
       <div class="card"><div class="lbl">Hoạt động gần đây${s&&st.length>1?' · '+esc(s.name):''}</div>
-        ${feed.length?`<ul class="feed">${feed.slice(0,14).map(f=>`<li><time>${when(f.at)}</time><span class="d" style="--c:${f.c}"></span><div>${f.h}</div></li>`).join('')}</ul>`:'<p class="muted">Chưa có hoạt động. Khi em mở bài hoặc tick xong, thầy/cô sẽ thấy ở đây.</p>'}
-        <p class="muted" style="margin:10px 0 0">Bài trên trang lớp: xem từng câu ở <a href="#cham" data-cham>Chấm bài chi tiết</a>.</p></div>
+        ${feed.length?`<ul class="feed">${feed.slice(0,14).map(f=>`<li><time>${when(f.at)}</time><span class="d" style="--c:${f.c}"></span><div>${f.h}</div></li>`).join('')}</ul>`:'<p class="muted">Chưa có hoạt động. Khi em mở bài hoặc tick xong, thầy/cô sẽ thấy ở đây.</p>'}</div>
       <div class="card"><div class="lbl">Học sinh &amp; tài khoản</div>
         ${st.length?`<div style="overflow:auto"><table class="acc"><tr><th>Học sinh</th><th>Tên đăng nhập</th><th>Mật khẩu</th><th></th></tr>${st.map(x=>{const a=ACC[x.id];
           return `<tr><td><span class="tn">${AV.box(SAV(x.id),x.name,'cav')}<b>${esc(x.name)}</b></span></td>${a&&a.user?`<td><code>${esc(a.user)}</code></td><td><code>${esc(a.pw)}</code></td>
@@ -1431,7 +1453,7 @@ function bindHW(c){
   if(!c)return;
   $$('[data-sel]').forEach(b=>b.onclick=()=>{SELS=b.dataset.sel;drawHW()});
   $$('[data-wk]').forEach(b=>b.onclick=()=>{WK=+b.dataset.wk===0?0:WK+(+b.dataset.wk);ADDDAY='';drawHW()});
-  $('[data-cham]').onclick=e=>{e.preventDefault();$('#hwNav').click()};
+  $$('[data-work]').forEach(b=>b.onclick=e=>{e.stopPropagation();const s=HWS.find(x=>x.id===SELS);if(s)openWork(b.dataset.work,s.id,s.name,drawHW)});
   const cp=$('[data-copy]');cp.onclick=()=>{navigator.clipboard.writeText(cp.dataset.copy);cp.textContent='Đã copy ✓'};
   $('[data-banks]').onclick=()=>classBanks(c,re);
   $('[data-ren]').onclick=async()=>{const n=prompt('Tên lớp mới:',c.name);if(!n||!n.trim())return;await F.updateDoc(D('hw_board','c_'+c.code),{name:n.trim()});re()};
@@ -1443,7 +1465,7 @@ function bindHW(c){
   // thêm việc
   $$('[data-day]').forEach(b=>b.onclick=()=>editAssign(c,null,re,b.dataset.day));  // ＋ ở một ngày: giao việc vào ngày đó
   // sửa việc đã giao
-  $$('[data-edit]').forEach(el=>el.onclick=e=>{if(e.target.closest('[data-unas],.lk'))return;const a=c.assign.find(x=>x.id===el.dataset.edit);if(a)editAssign(c,a,re)});
+  $$('[data-edit]').forEach(el=>el.onclick=e=>{if(e.target.closest('[data-unas],.lk,[data-work]'))return;const a=c.assign.find(x=>x.id===el.dataset.edit);if(a)editAssign(c,a,re)});
   $$('[data-unas]').forEach(b=>b.onclick=async e=>{e.stopPropagation();const a=c.assign.find(x=>x.id===b.dataset.unas);
     if(!confirm(`Bỏ "${a.title}" khỏi danh sách bài tập? (Bài làm và giờ học của học sinh vẫn giữ.)`))return;
     await F.updateDoc(D('hw_board','c_'+c.code),{assign:c.assign.filter(x=>x.id!==a.id)});re()});
@@ -1595,7 +1617,7 @@ function pickSentences(have,onAdd){
 /* ---------- lấy câu ví dụ (kèm bản dịch) từ các bộ từ vựng ---------- */
 let VOCL=null;
 function loadVocl(){if(VOCL)return Promise.resolve(VOCL);if(window.__VOCL)return Promise.resolve(VOCL=window.__VOCL);
-  return new Promise(ok=>{const sc=document.createElement('script');sc.src=new URL('vocab-lists.js?v=20261211135646',window.HW_URL?new URL(window.HW_URL,location.href):location.href).href;
+  return new Promise(ok=>{const sc=document.createElement('script');sc.src=new URL('vocab-lists.js?v=20261211152129',window.HW_URL?new URL(window.HW_URL,location.href):location.href).href;
     sc.onload=()=>ok(VOCL=window.__VOCL||{});sc.onerror=()=>ok(VOCL={});document.head.appendChild(sc)})}
 async function exampleSources(){
   const out=[];
