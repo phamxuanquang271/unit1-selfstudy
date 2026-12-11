@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="vi">
-<head><script id="vchk">(function(){var V='20261211165010';window.__BUILD=V;
+<head><script id="vchk">(function(){var V='20261211181036';window.__BUILD=V;
 if(location.protocol==='file:')return;
 var K='vchk:'+location.pathname,top=window.top===window,last=Date.now(),shown=false;
 function get(){var u=new URL('version.json',location.href);u.searchParams.set('t',Date.now());
@@ -1925,6 +1925,8 @@ function look(){
   const ws=GL.length?[]:W.filter(w=>(w.term+' '+w.vi+' '+(w.syn||'')+' '+w.g).toLowerCase().includes(q));
   const cs=COL.filter(c=>(c.p+' '+c.vi).toLowerCase().includes(q));
   $('#lookOut').innerHTML=(gs.length||ws.length||cs.length)?(gs.length?glTable(glRows(gs,false)):'')+ws.map(w=>`<button class="chip" data-word="${w.id}">${esc(w.term)} <small>${esc(w.g)}</small></button>`).join('')+cs.map(c=>`<div class="cc" style="margin-top:8px;cursor:pointer" data-coll><b>${esc(c.p)}</b> <span class="lv ${c.lv}">${c.lv}</span><div class="vi">${esc(c.vi)}</div></div>`).join(''):'<p>Chưa có trong danh sách của bài này.</p>';
+  if(window.WB&&WB.dict&&/^[A-Za-z][A-Za-z'’\- ]{0,40}$/.test(q)){const b=document.createElement('button');b.className='btn alt';b.type='button';b.style.marginTop='10px';
+    b.textContent='📖 Tra từ điển: “'+$('#lookIn').value.trim()+'”';b.onclick=()=>WB.dict({w:$('#lookIn').value.trim(),ctx:'',src:(window.READING||{}).title||''},b.getBoundingClientRect());$('#lookOut').appendChild(b)}
 }
 $('#openLookup').onclick=()=>{$('#lookPop').classList.add('on');$('#lookIn').value='';look();
   const onRead=$('#v-read')&&$('#v-read').classList.contains('on'),c=onRead&&$('#glc'+R.ch);if(c&&R.ch>0)c.scrollIntoView({block:'start'});else $('#lookPop .card').scrollTop=0;
