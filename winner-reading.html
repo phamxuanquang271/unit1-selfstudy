@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="vi">
-<head><script id="vchk">(function(){var V='20261213112545';window.__BUILD=V;
+<head><script id="vchk">(function(){var V='20261213112831';window.__BUILD=V;
 if(location.protocol==='file:')return;
 var K='vchk:'+location.pathname,top=window.top===window,last=Date.now(),shown=false;
 function get(){var u=new URL('version.json',location.href);u.searchParams.set('t',Date.now());
@@ -1214,7 +1214,7 @@ window.__SAY={"first past the post": "data:audio/mpeg;base64,//NkxAAAAANIAAAAAEx
    DỮ LIỆU BÀI ĐỌC: How to be a Winner (Unit 1 – Something to Shout About, Reading pp. 8-9)
    14 câu nối người A–I + 7 câu từ vựng. Hình là các cảnh của winner-game.html (game:<cảnh>).
    ====================================================================== */
-window.READING={
+window.READING={tabs:["cover","practice"],
 instant:true,
 wordbook:"u1:wb",
 title:'How to Be a Winner',
@@ -1350,11 +1350,13 @@ window.__WB={"key": "u1:wb", "where": "reading"};window.__WB.src=(window.READING
    (cùng tên miền nên trang unit và bài đọc lồng bên trong dùng chung một sổ;
     trang unit đồng bộ khoá này lên mạng cùng tiến độ → giáo viên xem được).
    Nghĩa: lấy từ danh sách từ vựng của bài đọc nếu có, nếu không thì tra theo ngữ cảnh.
+   Trang Góc học: __WB={key, where:'hub', hub:{pick(node,w)→null|{ctx,src,…}, find(w)→nghĩa trong bộ từ, add(p)→Promise nhãn, say(w,m)}}:
+   chỉ tra trong vùng hub cho phép, sổ từ do Góc học ghi (kit/homework/homework.html).
    Mở sổ: WB.open(); ôn flashcard: WB.review().
    ====================================================================== */
 (function(){
 const CFG=window.__WB||{};if(!CFG.key)return;
-const KEY=CFG.key,VIEW=!!window.__VIEW;
+const KEY=CFG.key,VIEW=!!window.__VIEW,HUB=CFG.hub||null;
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm=s=>String(s).toLowerCase().replace(/[’‘`]/g,"'").replace(/[^a-z0-9' -]+/g,' ').replace(/\s+/g,' ').trim();
@@ -1443,14 +1445,14 @@ function onSel(){
   let t=s.toString().replace(/[\s ]+/g,' ').trim().replace(/^[^A-Za-z]+|[^A-Za-z']+$/g,'');
   if(!t||t.length>40||!/^[A-Za-z][A-Za-z'’\- ]*$/.test(t)||t.split(' ').length>4||inField(s.anchorNode)){hideChip();return}
   const r=s.getRangeAt(0).getBoundingClientRect();if(!r.width&&!r.height){hideChip();return}
-  pending={w:t,ctx:sentenceOf(s.anchorNode,t),src:srcOf(s.anchorNode)};
+  pending=HUB?HUB.pick(s.anchorNode,t):{w:t,ctx:sentenceOf(s.anchorNode,t),src:srcOf(s.anchorNode)};if(!pending){hideChip();return}
   if(!chip){chip=document.createElement('button');chip.id='wbChip';chip.type='button';chip.textContent='📖 Tra từ';document.body.appendChild(chip);
     chip.addEventListener('pointerdown',e=>e.preventDefault());chip.addEventListener('click',()=>{const p=pending;let r=chip.getBoundingClientRect();try{const g=getSelection();if(g.rangeCount){const q=g.getRangeAt(0).getBoundingClientRect();if(q.width||q.height)r=q}}catch(e){}if(p)dict(p,r);hideChip();try{getSelection().removeAllRanges()}catch(e){}})}
   chip.hidden=false;const top=r.top-42<8?r.bottom+8:r.top-42;
   chip.style.top=Math.max(8,top)+'px';chip.style.left=Math.max(8,Math.min(innerWidth-110,r.left+r.width/2-48))+'px';
 }
 let selT;document.addEventListener('selectionchange',()=>{clearTimeout(selT);selT=setTimeout(onSel,250)});
-addEventListener('scroll',()=>{if(chip&&!chip.hidden)onSel()},{passive:true});
+addEventListener('scroll',()=>{if(chip&&!chip.hidden)onSel()},{passive:true,capture:!!HUB});
 
 /* ---------- thêm từ + tra nghĩa ---------- */
 function fromReading(w){
@@ -1504,19 +1506,19 @@ function dict(p,rect){
   if(VIEW||!p||!p.w)return;
   const w=p.w.trim(),seq=++DSEQ;
   if(!DC){DC=document.createElement('div');DC.id='wbDict';DC.setAttribute('role','dialog');DC.setAttribute('aria-label','Tra từ');document.body.appendChild(DC);
-    addEventListener('keydown',e=>{if(e.key==='Escape'&&DC&&!DC.hidden)DC.hidden=true});
+    addEventListener('keydown',e=>{if(e.key==='Escape'&&DC&&!DC.hidden){DC.hidden=true;if(HUB)e.stopImmediatePropagation()}},!!HUB);   // Góc học: Esc chỉ đóng thẻ nghĩa, không đóng lượt học
     document.addEventListener('pointerdown',e=>{if(DC&&!DC.hidden&&!DC.contains(e.target)&&e.target.id!=='wbChip')DC.hidden=true},true)}
   const hb=document.getElementById('hlBar');if(hb)hb.hidden=true;
-  let m=fromReading(w)||fromUnit(w),from=m?'Từ vựng của bài':'';
+  let m=HUB?HUB.find(w):fromReading(w)||fromUnit(w),done='';let from=m?'Từ vựng của bài':'';
   if(!m){const c=cGet(cKey(w,p.ctx));if(c){m=c;from=p.ctx?'Nghĩa theo câu này':'Nghĩa thông dụng'}}
-  let draw=()=>{if(seq!==DSEQ)return;const have=api.has(w);
+  let draw=()=>{if(seq!==DSEQ)return;const have=HUB?!!done:api.has(w);
     DC.innerHTML=`<div class="wdH"><b>${esc(w)}</b><span class="ipa">${esc((m&&m.ipa)||'')}</span><span class="sp"></span><button type="button" data-a="say" title="Nghe phát âm">🔊</button><button type="button" data-a="x" title="Đóng">✕</button></div>
       <div class="wdB">${m?`<div class="wdTag">${m.pos?`<b>${esc(m.pos)}</b>`:''}${esc(from)}</div><div class="wdVi">${esc(m.vi)}</div>${m.en?`<div class="wdEn">${esc(m.en)}</div>`:''}${m.ex?`<div class="wdEx">${esc(m.ex)}${m.exVi?`<i>${esc(m.exVi)}</i>`:''}</div>`:''}`
         :`<div class="wdLoad">${DC.dataset.fail?'Chưa tra được nghĩa (mạng yếu?). Thử lại sau nhé.':(p.ctx?'Đang tra nghĩa theo câu…':'Đang tra nghĩa…')}</div>`}</div>
-      <div class="wdF">${have?'<div class="have">✓ Đã có trong sổ từ</div>':`<button class="wbBtn" type="button" data-a="add">＋ Thêm vào sổ từ</button>`}</div>`;
+      <div class="wdF">${have?`<div class="have">${esc(done||'✓ Đã có trong sổ từ')}</div>`:`<button class="wbBtn" type="button" data-a="add" ${HUB&&!m&&!DC.dataset.fail?'disabled':''}>＋ Thêm vào sổ từ</button>`}</div>`;
     DC.querySelector('[data-a=x]').onclick=()=>{DC.hidden=true};
-    DC.querySelector('[data-a=say]').onclick=()=>speak({w,m});
-    const ad=DC.querySelector('[data-a=add]');if(ad)ad.onclick=()=>{add({w,ctx:p.ctx||'',src:p.src||'',m:m&&m.vi?m:null});draw()};
+    DC.querySelector('[data-a=say]').onclick=()=>HUB?HUB.say(w,m):speak({w,m});
+    const ad=DC.querySelector('[data-a=add]');if(ad)ad.onclick=HUB?async()=>{ad.disabled=true;ad.textContent='Đang lưu…';try{done=await HUB.add({...p,w,m:m&&m.vi?m:null});if(window.SFX)SFX.play('pop')}catch(e){toast('Chưa lưu được (kiểm tra mạng).')}draw()}:()=>{add({w,ctx:p.ctx||'',src:p.src||'',m:m&&m.vi?m:null});draw()};
   };
   // vị trí: dưới chỗ bôi / nút; không đủ chỗ thì lên trên; không tràn màn hình
   const r=rect||{left:innerWidth/2-180,top:80,bottom:80,width:360};
@@ -1649,8 +1651,10 @@ function markWords(text){
 }
 
 /* ============ ROUTER ============ */
-const VIEWS=['cover','read','vocab','colloc','practice'];
-function go(v){ if(!VIEWS.includes(v))v='cover'; VIEWS.forEach(x=>$('#v-'+x).classList.toggle('on',x===v));
+const VIEWS=['cover','read','vocab','colloc','practice'].filter(x=>!D.tabs||D.tabs.includes(x));  // READING.tabs: chỉ hiện các thẻ này (vd ['cover','practice'])
+if(D.tabs){$$('.tab').forEach(t=>{if(!VIEWS.includes(t.dataset.view))t.hidden=true});
+  $$('#v-cover [data-go]').forEach(b=>{if(!VIEWS.includes(b.dataset.go)){if(b.dataset.go==='read'&&VIEWS.includes('practice')){b.dataset.go='practice';b.textContent='Làm bài Practice'}else b.hidden=true}})}
+function go(v){ if(!VIEWS.includes(v))v=(v==='read'&&VIEWS.includes('practice'))?'practice':'cover'; VIEWS.forEach(x=>$('#v-'+x).classList.toggle('on',x===v));
   $$('.tab').forEach(t=>t.setAttribute('aria-current',t.dataset.view===v));
   {const t=$$('.tab').find(t=>t.dataset.view===v);if(t&&t.parentElement.scrollWidth>t.parentElement.clientWidth)t.parentElement.scrollTo({left:t.offsetLeft-40,behavior:'smooth'})}  // điện thoại: tab đang mở luôn nhìn thấy
   if(v!=='practice')document.body.classList.remove('psgOpen');
@@ -1696,7 +1700,7 @@ $('#coverTitle').textContent=D.title;
 $('#coverDesc').textContent=(D.cover&&D.cover.desc)||'';
 $('#tocHead').textContent=`MỤC LỤC · ${CH.length} CHƯƠNG`;
 $('#tocList').innerHTML=CH.map((c,i)=>`<li data-toc="${i}"><b>${i+1}</b>${esc(c.t)}<span>${c.s.length} câu</span></li>`).join('');
-$('#coverNote').textContent=(D.cover&&D.cover.note)||`Đọc xong, mở Practice để làm ${totalQ()} câu hỏi. Mỗi chương chạy từng câu; chạm vào từ gạch chân để xem nghĩa.`;
+$('#coverNote').textContent=(D.cover&&D.cover.note)||(D.tabs&&!D.tabs.includes('read')?`Mở Practice để đọc bài và làm ${totalQ()} câu hỏi.`:null)||`Đọc xong, mở Practice để làm ${totalQ()} câu hỏi. Mỗi chương chạy từng câu; chạm vào từ gạch chân để xem nghĩa.`;
 document.addEventListener('click',e=>{const li=e.target.closest('[data-toc]');if(li){R.ch=+li.dataset.toc;R.s=0;go('read')}});
 
 /* ============ GAME MỞ ĐẦU (nếu file có ghép game) ============ */
@@ -2831,5 +2835,36 @@ document.addEventListener('pointerdown',()=>auInit());
   setInterval(function () { if (window.__hwa && window.__hwa.playing()) ping('m'); }, 5000);
 })();
 </script>
-</body>
+<script>/* Practice bài đọc: câu "chọn người / đoạn A–I" (hàng nút) hiện thành ô chọn thả xuống "A · Tên".
+   Nút radio gốc vẫn giữ (ẩn đi): chọn trong ô = bấm đúng nút đó, nên lưu bài, chấm ngay, khôi phục bài cũ chạy như cũ. */
+(()=>{
+const css=document.createElement('style');css.textContent=`
+#pq .tf.psel .ch{display:none}
+#pq select.psel{display:block;width:100%;max-width:420px;margin:8px 0 4px;font:inherit;font-size:16px;padding:9px 12px;border:1.5px solid #cfc3a6;border-radius:10px;background:#fffdf6;color:#17232b;cursor:pointer}
+#pq select.psel:disabled{cursor:default;opacity:1;color:#17232b}
+#pq select.psel.ok{border-color:#3d8b5a;background:#e3f3e8}
+#pq select.psel.no{border-color:#c0533f;background:#fbe4df}`;
+document.head.appendChild(css);
+const D=window.READING||{},A=window.READING&&D.answers||{};
+function names(n){const g=(D.questions||[]).find(g=>g.type==='para'&&g.items.some(it=>it[0]===n));const M={};
+  if(g)String(g.inst||'').replace(/<b>([A-Za-z])<\/b>\s*([^·<]+)/g,(_,k,t)=>{M[k]=t.trim()});return M}
+function build(tf){const ch=tf.querySelector('.ch.lt,.ch.mean');if(!ch||tf.classList.contains('psel'))return;
+  const rs=[...ch.querySelectorAll('input[type=radio]')];if(!rs.length||!/^[A-Z]$/.test(rs[0].value))return;  // chỉ câu chọn A–I (người / đoạn), không đụng bài nối nghĩa a–g
+  const n=+rs[0].name.slice(1),M=names(n);
+  const s=document.createElement('select');s.className='psel';s.setAttribute('aria-label','Câu '+n);
+  s.innerHTML='<option value="">— chọn —</option>'+rs.map(r=>`<option value="${r.value}">${r.value}${M[r.value]?' · '+M[r.value]:''}</option>`).join('');
+  s.addEventListener('change',()=>{const r=rs.find(r=>r.value===s.value);if(r&&!r.checked)r.click();else if(!r)rs.forEach(x=>x.checked=false)});
+  ch.after(s);tf.classList.add('psel')}
+function sync(){document.querySelectorAll('#pq .tf.psel').forEach(tf=>{const s=tf.querySelector('select.psel');if(!s)return;
+  const rs=[...tf.querySelectorAll('.ch input[type=radio]')],ck=rs.find(r=>r.checked),v=ck?ck.value:'',dn=rs.length&&rs.every(r=>r.disabled);
+  if(s.value!==v)s.value=v;if(s.disabled!==!!dn)s.disabled=!!dn;
+  const lb=ck&&ck.closest('label'),ok=!!(lb&&lb.classList.contains('good')),no=!!(lb&&lb.classList.contains('bad'));
+  if(s.classList.contains('ok')!==ok)s.classList.toggle('ok',ok);if(s.classList.contains('no')!==no)s.classList.toggle('no',no)})}
+let T=null,BUSY=false;
+function run(){T=null;BUSY=true;document.querySelectorAll('#pq .tf').forEach(build);sync();setTimeout(()=>BUSY=false,0)}
+new MutationObserver(()=>{if(BUSY)return;if(!T)T=setTimeout(run,40)}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','disabled']});
+document.addEventListener('change',e=>{if(e.target.type==='radio')setTimeout(run,30)});
+run();
+})();
+</script></body>
 </html>
