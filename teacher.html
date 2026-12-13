@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi">
-<head><script id="vchk">(function(){var V='20261213042543';window.__BUILD=V;
+<head><script id="vchk">(function(){var V='20261213110753';window.__BUILD=V;
 if(location.protocol==='file:')return;
 var K='vchk:'+location.pathname,top=window.top===window,last=Date.now(),shown=false;
 function get(){var u=new URL('version.json',location.href);u.searchParams.set('t',Date.now());
@@ -1135,20 +1135,23 @@ const runS=p=>p&&p.timer?Math.min(4*3600,(Date.now()-p.timer.start)/1000):0;
 /* ===== nhật ký làm bài (kit/watch.js → hw_progress.data.wlog) và đánh giá chăm chỉ ===== */
 function effortOf(p,lid){
   const W=Array.isArray(p&&p.wlog)?p.wlog:[];
-  const ev=W.filter(e=>e.l===lid&&(['ses','fast','away','flash','paste'].includes(e.k)||(e.k==='n'&&['fast','away','flash'].includes(e.t)))),ses=ev.filter(e=>e.k==='ses').sort((a,b)=>a.s-b.s);
+  const ev=W.filter(e=>e.l===lid&&(['ses','fast','away','flash','paste','idle'].includes(e.k)||(e.k==='n'&&['fast','away','flash'].includes(e.t)))),ses=ev.filter(e=>e.k==='ses').sort((a,b)=>a.s-b.s);
   const cnt=k=>ev.filter(e=>e.k===k).length,sum=(k,f)=>ev.filter(e=>e.k===k).reduce((a,e)=>a+(e[f]|0),0);
   const fastN=cnt('fast'),fastQ=sum('fast','n'),away=cnt('away'),awayS=sum('away','s');
   const paste=cnt('paste'),flashN=cnt('flash'),flashQ=sum('flash','n'),idle=ses.filter(x=>!x.q&&x.a>=60).length;
   const ans=ses.reduce((a,x)=>a+(x.q|0),0),act=ses.reduce((a,x)=>a+(x.a|0),0),days=new Set(ses.map(x=>isoDay(new Date(x.s)))).size;
-  const pts=fastN+(away>=3?1:0)+(away>=6?1:0)+(paste>=2?1:0)+flashN;
+  const mx=Object.values(((p&&p.lmix)||{})[lid]||{}).reduce((a,x)=>({w:a.w+(x.w|0),r:a.r+(x.r|0),i:a.i+(x.i|0)}),{w:0,r:0,i:0}),real=mx.w+mx.r;
+  const treo=mx.i>=600&&mx.i>real;                    // treo trên 10 phút và nhiều hơn một nửa thời gian mở bài
+  const pts=fastN+(away>=3?1:0)+(away>=6?1:0)+(paste>=2?1:0)+flashN+(treo?3:0);
   const why=[];
+  if(treo)why.push(`treo máy ${hmTxt(mx.i)} (học thật ${hmTxt(real)})`);
   if(fastQ)why.push(`${fastQ} câu trả lời dưới 3 giây`);
   if(away)why.push(`rời trang ${away} lần khi đang làm (${Math.max(1,Math.round(awayS/60))}′)`);
-  if(flashQ)why.push(`${flashQ} thẻ bấm Đã thuộc dưới 2 giây`);
+  if(flashQ)why.push(`${flashQ} thẻ bấm Đã thuộc dưới 2,5 giây`);
   if(paste)why.push(`cố dán chữ ${paste} lần`);
   if(idle)why.push(`${idle} lần mở bài mà không làm câu nào`);
-  const lv=!ses.length?'none':pts>=3?'warn':pts>=1?'ok':'good';
-  return {lv,lbl:{none:'Chưa có nhật ký',warn:'Cần để ý',ok:'Bình thường',good:'Chăm chỉ'}[lv],why,ev,ses,ans,act,days,first:ses[0]?ses[0].s:0};
+  const lv=!ses.length&&!(real+mx.i)?'none':pts>=3?'warn':pts>=1?'ok':'good';
+  return {lv,lbl:{none:'Chưa có nhật ký',warn:'Cần để ý',ok:'Bình thường',good:'Chăm chỉ'}[lv],why,ev,ses,ans,act,days,mx,first:ses[0]?ses[0].s:0};
 }
 const effChip=e=>`<span class="eff ${e.lv}" title="${esc(e.why.join(' · ')||'Không có dấu hiệu làm vội')}">${e.lbl}</span>`;
 function logHTML(p,lid){
@@ -1157,15 +1160,16 @@ function logHTML(p,lid){
   const dt=t=>{const d=new Date(t);return `${DSHORT[d.getDay()]} ${pad2(d.getDate())}/${pad2(d.getMonth()+1)}`},hm=t=>{const d=new Date(t);return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`};
   const NL={fast:'Trả lời quá nhanh',away:'Rời trang',flash:'Lật thẻ vội'};
   const lab=x=>({fast:`🐢 ${x.n} câu liền trả lời dưới 3 giây`,away:`👀 rời trang ${x.s>=90?Math.round(x.s/60)+' phút':(x.s|0)+' giây'}`,paste:'✍️ cố dán chữ',
-    flash:`🃏 ${x.n} thẻ bấm Đã thuộc dưới 2 giây`,n:`💬 được nhắc “${NL[x.t]||x.t}” (${x.lv===2?'hộp nhắc':'thanh nhắc'})`}[x.k]||x.k);
-  const bad=x=>['fast','away','paste','flash'].includes(x.k);
+    flash:`🃏 ${x.n} thẻ bấm Đã thuộc dưới 2,5 giây`,idle:'💤 được hỏi “Em còn đang học không?”',n:`💬 được nhắc “${NL[x.t]||x.t}” (${x.lv===2?'hộp nhắc':'thanh nhắc'})`}[x.k]||x.k);
+  const bad=x=>['fast','away','paste','flash','idle'].includes(x.k);
+  const M=e.mx.w+e.mx.r+e.mx.i;
   const rows=e.ses.slice().reverse().map(x=>{const inS=e.ev.filter(y=>y.k!=='ses'&&y.at>=x.s-60000&&y.at<=x.e+90000&&(!y.p||y.p===x.p)).sort((a,b)=>a.at-b.at);
     return `<div class="lg"><div class="lgh"><b>${dt(x.s)}</b> ${hm(x.s)}–${hm(x.e)} <span class="muted">· ${esc(x.p||'')}</span></div>
       <div class="lgs"><span>thực học <b>${Math.max(1,Math.round(x.a/60))}′</b></span><span><b>${x.q|0}</b> câu</span>${x.aw?`<span class="bad">rời trang ${x.aw} lần</span>`:''}${!x.q&&x.a>=60?'<span class="bad">không làm câu nào</span>':''}</div>
       ${inS.length?`<div class="lge">${inS.map(y=>`<span class="${bad(y)?'bad':y.k==='good'?'okc':''}">${esc(lab(y))} <small>${hm(y.at)}</small></span>`).join('')}</div>`:''}</div>`}).join('');
   return `<div class="sec">📓 NHẬT KÝ LÀM BÀI</div><div class="card ex">
     <div class="lgtop">${effChip(e)}<div>${e.why.length?e.why.map(esc).join(' · '):'Không thấy dấu hiệu làm vội.'}</div></div>
-    <div class="lgsum">Mở bài lần đầu <b>${dt(e.first)} ${hm(e.first)}</b> · học vào <b>${e.days}</b> ngày · thực học <b>${hmTxt(e.act)}</b> · <b>${e.ans}</b> câu đã làm</div>
+    <div class="lgsum">${e.first?`Mở bài lần đầu <b>${dt(e.first)} ${hm(e.first)}</b> · học vào <b>${e.days}</b> ngày · `:''}${M?`mở trang <b>${hmTxt(M)}</b> · học thật <b>${hmTxt(e.mx.w+e.mx.r)}</b> <span class="muted">(làm bài ${hmTxt(e.mx.w)} · đọc/nghe ${hmTxt(e.mx.r)})</span> · ${e.mx.i>=60?`<span class="bad">treo <b>${hmTxt(e.mx.i)}</b></span>`:'treo <b>0′</b>'}`:`thực học <b>${hmTxt(e.act)}</b>`} · <b>${e.ans}</b> câu đã làm</div>
     ${rows}</div>`;
 }
 window.logHTML=logHTML;
@@ -1618,7 +1622,7 @@ function pickSentences(have,onAdd){
 /* ---------- lấy câu ví dụ (kèm bản dịch) từ các bộ từ vựng ---------- */
 let VOCL=null;
 function loadVocl(){if(VOCL)return Promise.resolve(VOCL);if(window.__VOCL)return Promise.resolve(VOCL=window.__VOCL);
-  return new Promise(ok=>{const sc=document.createElement('script');sc.src=new URL('vocab-lists.js?v=20261213042543',window.HW_URL?new URL(window.HW_URL,location.href):location.href).href;
+  return new Promise(ok=>{const sc=document.createElement('script');sc.src=new URL('vocab-lists.js?v=20261213110753',window.HW_URL?new URL(window.HW_URL,location.href):location.href).href;
     sc.onload=()=>ok(VOCL=window.__VOCL||{});sc.onerror=()=>ok(VOCL={});document.head.appendChild(sc)})}
 async function exampleSources(){
   const out=[];
