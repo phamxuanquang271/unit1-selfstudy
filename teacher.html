@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi">
-<head><script id="vchk">(function(){var V='20261215154653';window.__BUILD=V;
+<head><script id="vchk">(function(){var V='20261215161321';window.__BUILD=V;
 if(location.protocol==='file:')return;
 var K='vchk:'+location.pathname,top=window.top===window,last=Date.now(),shown=false;
 function get(){var u=new URL('version.json',location.href);u.searchParams.set('t',Date.now());
@@ -425,7 +425,7 @@ function render(){
   let wb=[];try{const w=c.raw[L.id+':wb']!=null?c.raw[L.id+':wb']:c.raw.wb;wb=((typeof w==='string'?JSON.parse(w):w)||{}).items||[]}catch(e){}  // unit: chuỗi '<id>:wb'; bài đọc lớp học: đối tượng wb
   if(wb.length){const todo=wb.filter(x=>!x.k).length,grp={};wb.slice().sort((a,b)=>a.at-b.at).forEach(x=>{(grp[x.src||'Khác']=grp[x.src||'Khác']||[]).push(x)});
     html+=`<div class="sec">📒 SỔ TỪ · ${wb.length} TỪ · ${todo} CHƯA THUỘC</div><div class="card ex">${Object.entries(grp).map(([s,a])=>`<p class="muted" style="margin:10px 0 4px;font-weight:700">${esc(s)}</p>`+a.map(x=>{const m=x.m||{};
-      return `<div class="it ${x.k?'okrow':''}" style="grid-template-columns:1fr"><div><div class="q"><b>${esc(x.w)}</b>${m.vi?` – ${esc(m.vi)}`:''} <span class="chip ${x.k?'ok':'na'}">${x.k?'đã thuộc':'chưa thuộc'}</span></div>${x.ctx?`<div class="ua"><i>“${esc(x.ctx).slice(0,220)}”</i></div>`:''}</div></div>`}).join('')).join('')}</div>`}
+      return `<div class="it ${x.k?'okrow':''}" style="grid-template-columns:1fr"><div><div class="q"><b>${esc(x.w)}</b>${m.vi?` – ${esc(m.vi)}`:''} <span class="chip ${x.k?'ok':'na'}">${x.k?'đã thuộc':'chưa thuộc'}</span></div>${(x.ctx=/[ăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i.test(x.ctx||'')?(m.ex||''):x.ctx)?`<div class="ua"><i>“${esc(x.ctx).slice(0,220)}”</i></div>`:''}</div></div>`}).join('')).join('')}</div>`}
   $('#detail').innerHTML=html;
   $('#onlyBad').checked=!!CUR.onlyBad;$('#detail').classList.toggle('hide-ok',!!CUR.onlyBad);
   $('#onlyBad').onchange=ev=>{CUR.onlyBad=ev.target.checked;$('#detail').classList.toggle('hide-ok',CUR.onlyBad)};
@@ -1622,7 +1622,7 @@ function pickSentences(have,onAdd){
 /* ---------- lấy câu ví dụ (kèm bản dịch) từ các bộ từ vựng ---------- */
 let VOCL=null;
 function loadVocl(){if(VOCL)return Promise.resolve(VOCL);if(window.__VOCL)return Promise.resolve(VOCL=window.__VOCL);
-  return new Promise(ok=>{const sc=document.createElement('script');sc.src=new URL('vocab-lists.js?v=20261215154653',window.HW_URL?new URL(window.HW_URL,location.href):location.href).href;
+  return new Promise(ok=>{const sc=document.createElement('script');sc.src=new URL('vocab-lists.js?v=20261215161321',window.HW_URL?new URL(window.HW_URL,location.href):location.href).href;
     sc.onload=()=>ok(VOCL=window.__VOCL||{});sc.onerror=()=>ok(VOCL={});document.head.appendChild(sc)})}
 async function exampleSources(){
   const out=[];
