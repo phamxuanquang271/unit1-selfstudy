@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi">
-<head><script id="vchk">(function(){var V='20261217120300';window.__BUILD=V;
+<head><script id="vchk">(function(){var V='20261217151659';window.__BUILD=V;
 if(location.protocol==='file:')return;
 var K='vchk:'+location.pathname,top=window.top===window,last=Date.now(),shown=false;
 function get(){var u=new URL('version.json',location.href);u.searchParams.set('t',Date.now());
@@ -1320,7 +1320,7 @@ function drawHW(){
     <div class="sgrp">Lớp &amp; học sinh</div>
     ${HWC.map(x=>{const i=sideInfo(x),one=i.st.length===1,nm=one?i.st[0].name:x.name;
       return `<button class="stu ${x.code===SELC?'on':''}" data-cls="${x.code}">${one?AV.box(SAV(i.st[0].id),nm):`<div class="av">${esc(nm.slice(0,3).toUpperCase())}</div>`}
-        <div><b>${esc(nm)}</b><small>${one?esc(x.name)+' · ':i.st.length+' em · '}hôm nay ${hmTxt(i.today)}${i.late?` · ${i.late} trễ`:''}</small></div><span class="dot ${i.late?'':'ok'}"></span></button>`}).join('')||'<p class="muted" style="padding:0 8px;color:#9fb7b1">Chưa có lớp nào.</p>'}
+        <div><b>${esc(nm)}</b><small>${one?esc(x.name)+' · ':i.st.length+' em · '}hôm nay ${hmTxt(i.today)}${i.late?` · ${i.late} trễ`:''}</small></div><span class="dot ${i.late?'':'ok'}"></span></button>`}).join('')||'<div style="background:#fff;border-radius:14px;padding:8px;margin:0 0 10px;text-align:center"><img src="'+(window.__HINH||'https://phamxuanquang271.github.io/homework/hinh/')+'gv-lop.webp" alt="" style="width:140px;height:110px;object-fit:contain" onerror="this.parentNode.remove()"></div><p class="muted" style="padding:0 8px;color:#9fb7b1">Chưa có lớp nào.</p>'}
     <div class="newc"><input id="ncName" maxlength="60" placeholder="Tên lớp mới, VD: Minh Anh 1:1"><button id="ncAdd">＋ Tạo lớp</button></div>
     <p class="sidehint">Dạy 1:1: tạo mỗi em một lớp. Thanh bên sẽ hiện tên em.</p>
   </aside>`;
@@ -1633,7 +1633,7 @@ function pickSentences(have,onAdd){
 /* ---------- lấy câu ví dụ (kèm bản dịch) từ các bộ từ vựng ---------- */
 let VOCL=null;
 function loadVocl(){if(VOCL)return Promise.resolve(VOCL);if(window.__VOCL)return Promise.resolve(VOCL=window.__VOCL);
-  return new Promise(ok=>{const sc=document.createElement('script');sc.src=new URL('vocab-lists.js?v=20261217120300',window.HW_URL?new URL(window.HW_URL,location.href):location.href).href;
+  return new Promise(ok=>{const sc=document.createElement('script');sc.src=new URL('vocab-lists.js?v=20261217151659',window.HW_URL?new URL(window.HW_URL,location.href):location.href).href;
     sc.onload=()=>ok(VOCL=window.__VOCL||{});sc.onerror=()=>ok(VOCL={});document.head.appendChild(sc)})}
 async function exampleSources(){
   const out=[];
