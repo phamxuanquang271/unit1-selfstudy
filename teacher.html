@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi">
-<head><script id="vchk">(function(){var V='20261219170215';window.__BUILD=V;
+<head><script id="vchk">(function(){var V='20261219171608';window.__BUILD=V;
 if(location.protocol==='file:')return;
 var K='vchk:'+location.pathname,top=window.top===window,last=Date.now(),shown=false;
 function get(){var u=new URL('version.json',location.href);u.searchParams.set('t',Date.now());
@@ -343,7 +343,7 @@ async function openWork(lid,uid,name,onClose){
     const st=k=>{try{return JSON.parse(data[L.id+':'+k])}catch(e){return null}};
     const rv=r.exists()?r.data():{};
     const first=L.kind==='reading'?(data.first||{}):(st('first')||{});
-    CUR={id:uid,name,onBoard:bd.exists(),st,raw:data,pr:data.practice||{ans:{},marks:{}},first,ov:{...(rv.ov||{})},notes:{...(rv.notes||{})},resetAt:rv.resetAt||0,dirty:false};
+    CUR={id:uid,name,onBoard:bd.exists(),st,raw:data,pr:data.practice||{ans:{},marks:{}},first,ov:{...(rv.ov||{})},notes:{...(rv.notes||{})},ova:{...(rv.ova||{})},resetAt:rv.resetAt||0,dirty:false};
     render();
   }catch(e){$('#detail').innerHTML=`<div class="card">Chưa tải được bài làm: ${esc(e.code||e.message)}</div>`}
 }
@@ -430,7 +430,7 @@ function render(){
   $('#detail').innerHTML=html;
   $('#onlyBad').checked=!!CUR.onlyBad;$('#detail').classList.toggle('hide-ok',!!CUR.onlyBad);
   $('#onlyBad').onchange=ev=>{CUR.onlyBad=ev.target.checked;$('#detail').classList.toggle('hide-ok',CUR.onlyBad)};
-  $$('.ov button').forEach(b=>b.onclick=()=>{const key=b.closest('.ov').dataset.key;if(b.dataset.v==='')delete CUR.ov[key];else CUR.ov[key]=+b.dataset.v;CUR.dirty=true;const y=scrollY;render();scrollTo(0,y)});
+  $$('.ov button').forEach(b=>b.onclick=()=>{const key=b.closest('.ov').dataset.key;delete CUR.ova[key];if(b.dataset.v==='')delete CUR.ov[key];else CUR.ov[key]=+b.dataset.v;CUR.dirty=true;const y=scrollY;render();scrollTo(0,y)});
   $$('textarea[data-note]').forEach(t=>t.oninput=()=>{const id=t.dataset.note;if(t.value.trim())CUR.notes[id]=t.value;else delete CUR.notes[id];CUR.dirty=true;$('#save').disabled=false});
   $('#viewAs').onclick=viewAs;if($('#dayGo'))$('#dayGo').onclick=dayGo;$('#save').onclick=save;$('#reset').onclick=resetStudent;
 }
@@ -470,7 +470,7 @@ function fcBlock(meta,fc){
 }
 /* ---------- xem đúng giao diện học sinh (chỉ xem) ---------- */
 function viewData(name){
-  const r=CUR.raw||{},rv=JSON.stringify({ov:CUR.ov,notes:CUR.notes}),me=JSON.stringify({name,mode:'anon'});
+  const r=CUR.raw||{},rv=JSON.stringify({ov:CUR.ov,notes:CUR.notes,ova:CUR.ova}),me=JSON.stringify({name,mode:'anon'});
   if(L.kind==='unit'){const d={...r};d[L.id+':review']=rv;if(!d[L.id+':me'])d[L.id+':me']=me;return d}
   const X=L.id,t=L.reading.title,d={};
   d[`cr:${X}:first`]=JSON.stringify(r.first||{});d[`cr:${X}:practice`]=JSON.stringify(r.practice||{ans:{},marks:{}});
@@ -493,7 +493,7 @@ function noteBox(id){return `<div style="margin-top:8px"><div class="muted">Nh�
 async function save(){
   const b=$('#save');b.disabled=true;b.textContent='Đang lưu…';
   try{const s=score();
-    await F.setDoc(D(C('review'),CUR.id),{ov:CUR.ov,notes:CUR.notes,resetAt:CUR.resetAt||0,updated:F.serverTimestamp()});
+    await F.setDoc(D(C('review'),CUR.id),{ov:CUR.ov,notes:CUR.notes,ova:CUR.ova,resetAt:CUR.resetAt||0,updated:F.serverTimestamp()});
     if(CUR.onBoard)await F.updateDoc(D(C('board'),CUR.id),{score:s.score,answered:Math.min(400,s.answered)});
     if(LPROG[L.id])LPROG[L.id][CUR.id]=s.answered;
     CUR.dirty=false;const y=$('.wkbody').scrollTop;render();$('.wkbody').scrollTop=y;
@@ -1642,7 +1642,7 @@ function pickSentences(have,onAdd){
 /* ---------- lấy câu ví dụ (kèm bản dịch) từ các bộ từ vựng ---------- */
 let VOCL=null;
 function loadVocl(){if(VOCL)return Promise.resolve(VOCL);if(window.__VOCL)return Promise.resolve(VOCL=window.__VOCL);
-  return new Promise(ok=>{const sc=document.createElement('script');sc.src=new URL('vocab-lists.js?v=20261219170215',window.HW_URL?new URL(window.HW_URL,location.href):location.href).href;
+  return new Promise(ok=>{const sc=document.createElement('script');sc.src=new URL('vocab-lists.js?v=20261219171608',window.HW_URL?new URL(window.HW_URL,location.href):location.href).href;
     sc.onload=()=>ok(VOCL=window.__VOCL||{});sc.onerror=()=>ok(VOCL={});document.head.appendChild(sc)})}
 async function exampleSources(){
   const out=[];
