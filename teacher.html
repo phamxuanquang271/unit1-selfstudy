@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi">
-<head><script id="vchk">(function(){var V='20261221203613';window.__BUILD=V;
+<head><script id="vchk">(function(){var V='20261221213304';window.__BUILD=V;
 if(location.protocol==='file:')return;
 var K='vchk:'+location.pathname,top=window.top===window,last=Date.now(),shown=false;
 function get(){var u=new URL('version.json',location.href);u.searchParams.set('t',Date.now());
@@ -1636,10 +1636,10 @@ function classMain(c){
         ${feed.length?`<ul class="feed">${feed.slice(0,14).map(f=>`<li><time>${when(f.at)}</time><span class="d" style="--c:${f.c}"></span><div>${f.h}</div></li>`).join('')}</ul>`:'<p class="muted">Chưa có hoạt động. Khi em mở bài hoặc tick xong, thầy/cô sẽ thấy ở đây.</p>'}</div>
       <div class="card"><div class="lbl">Học sinh &amp; tài khoản</div>
         ${st.length?`<div style="overflow:auto"><table class="acc"><tr><th>Học sinh</th><th>Tên đăng nhập</th><th>Mật khẩu</th><th></th></tr>${st.map(x=>{const a=ACC[x.id];
-          return `<tr><td><span class="tn">${AV.box(SAV(x.id),x.name,'cav')}<b>${esc(x.name)}</b></span></td>${a&&a.user?`<td><code>${esc(a.user)}</code></td><td><code>${esc(a.pw)}</code></td>
+          return `<tr><td><span class="tn">${AV.box(SAV(x.id),x.name,'cav')}<b>${esc(x.name)}</b></span><button type="button" class="lnk" data-ph="${esc(x.id)}" style="display:block;margin-top:4px">✉ ${phTxt(a&&a.ph)}</button></td>${a&&a.user?`<td><code>${esc(a.user)}</code></td><td><code>${esc(a.pw)}</code></td>
             <td><div class="row"><button class="btn sm alt" data-acopy="${x.id}">Copy</button><button class="btn sm alt" data-apw="${x.id}">Đổi MK</button><button class="btn sm red" data-adel="${x.id}">Xoá</button></div></td>`
             :`<td colspan="2" class="muted">Tự đăng nhập (Google / tên)</td><td><button class="btn sm alt" data-kick="${x.id}">Cho ra lớp</button></td>`}</tr>`}).join('')}</table></div>`:''}
-        <div class="mk"><button class="btn sm" data-addst>＋ Thêm học sinh</button></div>
+        <div class="mk"><button class="btn sm" data-addst>＋ Thêm học sinh</button> <button class="btn sm alt" data-mau>✉ Mẫu email phụ huynh</button></div>
     </div>`;
 }
 /* hộp thêm học sinh: tạo tài khoản đăng nhập cho lớp này */
@@ -1711,6 +1711,8 @@ function bindHW(c){
   $$('[data-unas]').forEach(b=>b.onclick=async e=>{e.stopPropagation();const a=c.assign.find(x=>x.id===b.dataset.unas);
     if(!confirm(`Bỏ "${a.title}" khỏi danh sách bài tập? (Bài làm và giờ học của học sinh vẫn giữ.)`))return;
     await F.updateDoc(D('hw_board','c_'+c.code),{assign:c.assign.filter(x=>x.id!==a.id)});re()});
+  $$('[data-ph]').forEach(b=>b.onclick=()=>phuHuynh(HWS.find(x=>x.id===b.dataset.ph),re));   // email nhắc phụ huynh (teacher-ph.js)
+  $('[data-mau]').onclick=()=>mauThu(c,re);
   // tài khoản
   $('[data-addst]').onclick=()=>addStudent(c);
   $$('[data-acopy]').forEach(b=>b.onclick=async()=>{const s=HWS.find(x=>x.id===b.dataset.acopy);
@@ -1730,6 +1732,145 @@ function bindHW(c){
     if(!confirm(`Cho "${s.name}" ra khỏi lớp? Em có thể vào lại bằng mã lớp.`))return;
     await F.updateDoc(D('hw_board',s.id),{cls:''});SELS='';re()});
 }
+
+/* NHẮC PHỤ HUYNH: tính việc còn thiếu của một em và soạn email. Không đụng tới mạng, chạy được cả trong Apps Script lẫn node (thu.js).
+   Cách tính giống ô "Việc của em" ở trang giáo viên (todoHTML trong kit/homework/teacher-hw.js) và dùng chung chia.js. Sửa bên đó thì sửa cả ở đây.
+   x = {c: lớp, s:{id,name}, p: hw_progress đã đọc, les:{bài:{cnt, ans, kn, upd}}, sets:{bộ từ/câu: số mục}, auto:{bài:{v,t}}, tk:'ngày'} */
+var NHAC=(function(){
+var dm=function(k){var a=k.split('-');return (+a[2])+'/'+(+a[1])};
+var iso=function(t){return CHIA.iso(new Date(t))};
+function viec(x){
+  var c=x.c,s=x.s,p=x.p||{},tk=x.tk,les=x.les||{},qua=[],nay=[];
+  var A=(c.assign||[]).filter(function(a){return !a.to||!a.to.length||a.to.indexOf(s.id)>=0});
+  var L=function(id){return les[id]||{cnt:{ex:{},all:0},ans:0,kn:[],upd:''}};
+  A.forEach(function(a){
+    var site=a.kind!=='ext';
+    if(a.plan){CHIA.parts(a,L(a.lesson).cnt,p.pl,tk,L(a.lesson).upd).forEach(function(y){if(y.done||y.d>tk)return;(y.d<tk?qua:nay).push({t:a.title,sub:y.lb,r:y.n+'/'+y.tot+' câu',d:y.d})});return}
+    if(!a.due)return;
+    var n=site?Math.min(a.ex?a.ex.reduce(function(t,e){return t+(L(a.lesson).cnt.ex[e]|0)},0):L(a.lesson).ans|0,a.total|0):0;
+    var du=site?!!a.total&&n>=a.total:!!(p.done||{})[a.id],r=site&&a.total?n+'/'+a.total+' câu':'';
+    if(a.days>0&&a.daily>0&&a.start){   // mỗi ngày tối thiểu X phút: ngày đã lỡ thì không nhắc lại, vì không bù được
+      if(tk>=a.start&&tk<=a.due){var g=site?((p.lday||{})[a.lesson]||{})[tk]|0:((p.tday||{})[a.id]||{})[tk]|0;if(g<a.daily*60)nay.push({t:a.title,r:Math.floor(g/60)+'/'+a.daily+' phút',d:tk})}
+      else if(tk>a.due&&site&&a.total&&!du)qua.push({t:a.title,r:r,d:a.due});
+      return}
+    if(du||a.due>tk)return;(a.due<tk?qua:nay).push({t:a.title,r:r,d:a.due})});
+  /* thẻ từ + câu dịch hằng ngày */
+  var ids=[];(c.assign||[]).forEach(function(a){if(a.kind!=='ext'&&!a.ex&&x.auto[a.lesson]&&ids.indexOf(a.lesson)<0)ids.push(a.lesson)});
+  var D=CHIA.days(A,tk),q=Math.max(1,Math.min(50,(c.vnew|0)||10)),seen=0,open=0,fresh=0,n=0,left=false,bo=[];
+  var one=function(id,N,kn){var b=(p.bk||{})[id]||{},d=b.d||{},k=b.k||{},xx=b.x||{},no=b.no||{},m=b.m||{},K=new Set(kn.filter(function(i){return !no[i]}));bo.push(id);
+    seen+=Object.keys(d).filter(function(i){return d[i]===tk&&!m[i]}).length;n+=Object.keys(k).filter(function(i){return k[i]===tk&&!m[i]}).length;
+    open+=Object.keys(d).filter(function(i){return !k[i]&&!m[i]&&!K.has(i)&&xx[i]!==tk}).length;
+    fresh+=Math.max(0,N-new Set(Object.keys(d).concat(Array.from(K))).size);if(new Set(Object.keys(k).concat(Array.from(K))).size<N)left=true};
+  ids.forEach(function(l){one('U:'+l,x.auto[l].v,L(l).kn||[])});
+  (c.vsets||[]).forEach(function(id){if(id in x.sets)one(id,x.sets[id],[])});
+  if(bo.length&&ids.length){   // như trang giáo viên: chỉ tính khi lớp có bài giao cả unit
+    CHIA.owedW(p,bo,q,fresh,D).forEach(function(y){if(!y.done)qua.push({t:'Học từ vựng',r:y.n+'/'+y.tot+' từ',d:y.d,hn:1})});
+    if(left||n){var todo=open+Math.min(Math.max(0,q-seen),fresh);if(todo)nay.push({t:'Học từ vựng',r:n+'/'+(todo+n)+' từ',d:tk})}}
+  var T=c.tr||{};if(T.req!==false){
+    var own=(c.tsets||[]).filter(function(id){return id in x.sets}).length,B=ids.filter(function(l){return x.auto[l].t}),N=0,D0=0,it=Object.keys((p.tr||{}).it||{});
+    B.forEach(function(l){var t=x.auto[l].t;N+=t;D0+=Math.min(t,it.filter(function(k){return k.indexOf('R:'+l+':')===0}).length)});
+    var d=(p.tr||{}).d,Q=d&&d.k===tk?(d.q||[]).filter(function(z){return !z.a&&!z.b}):[],xong=Q.filter(function(z){return (z.key+'|'+z.dir) in (d.r||{})}).length;
+    if((T.req&&own)||D0<N||xong){var moi=(T.n|0)||5,tot=Q.length||Math.min(moi,own?99:Math.max(1,N-D0));
+      CHIA.owedT(p,Math.min(moi,own?99:N),D).forEach(function(y){if(!y.done)qua.push({t:'Luyện dịch câu',r:y.n+'/'+y.tot+' câu',d:y.d,hn:1})});
+      if(xong<tot)nay.push({t:'Luyện dịch câu',r:xong+'/'+tot+' câu',d:tk})}}
+  qua.sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:0});
+  /* phút học hôm nay */
+  var g=(p.time||{})[tk]||{},gv=g.gv|0,tu=Object.keys(g).reduce(function(t,k){return t+(k==='gv'?0:+g[k]||0)},0);
+  if(p.timer&&p.timer.start&&iso(p.timer.start)===tk)tu+=Math.max(0,Math.min(4*3600,(Date.now()-p.timer.start)/1000));
+  return {qua:qua,nay:nay,tu:Math.floor(tu/60),gv:Math.floor(gv/60),chua:tu<60&&gv<60,can:qua.length+nay.length>0}}
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+/* thẻ từ, câu dịch nợ nhiều ngày: gộp mỗi loại thành một dòng cho email ngắn */
+var gop=function(L){var o={},r=[];L.forEach(function(x){if(!x.hn)return r.push(x);if(o[x.t]){o[x.t].k.push(dm(x.d))}else r.push(o[x.t]={t:x.t,r:x.r,d:x.d,k:[dm(x.d)]})});return r};
+/* MẪU THƯ: thầy/cô sửa ở trang giáo viên (teacher-ph.js), lưu ở hw_review/nhac.mau = {chung:{…}, <MÃ LỚP>:{…}}.
+   Ô nào để trống thì lấy của mẫu chung, mẫu chung trống thì lấy MAU. Chỗ điền: {ten} {hoc} {so} {lop} {gv} */
+var MAU={td1:'Con {ten} chưa vào học hôm nay',td2:'Con {ten} còn {so} việc chưa xong',chao:'Chào anh/chị,',
+  c1:'Hôm nay con {ten} chưa vào học trên Góc học.',c2:'Hôm nay con {ten} đã {hoc}, nhưng còn việc chưa xong.',
+  cuoi:'Nhờ anh/chị nhắc con vào Góc học làm tiếp nhé. Nếu con đã học trên giấy hoặc ở trang khác thì hệ thống chưa ghi nhận được, anh/chị bỏ qua giúp ạ.',ky:'{gv}'};
+function mau(M,ma){var r={},a=(M||{})[ma]||{},b=(M||{}).chung||{};for(var k in MAU)r[k]=String(a[k]||'').trim()||String(b[k]||'').trim()||MAU[k];return r}
+/* → {sub, text, html}. gv = tên thầy/cô, link = trang Góc học, M = nhac.mau, lop = {ma, ten} */
+function thu(name,v,gv,link,M,lop){
+  var qua=gop(v.qua),so=v.nay.length+qua.length,m=mau(M,(lop||{}).ma),MAX=6;
+  var D={ten:String(name||'').trim().split(/\s+/).slice(-2).join(' '),so:so,lop:(lop||{}).ten||'',gv:gv||'Giáo viên tiếng Anh',
+    hoc:[v.tu?'tự học '+v.tu+' phút':'',v.gv?'học cùng thầy/cô '+v.gv+' phút':''].filter(Boolean).join(' và ')||'vào học'};
+  var dien=function(t){return t.replace(/\{(ten|hoc|so|lop|gv)\}/g,function(_,k){return D[k]})};
+  var dau=dien(v.chua?m.c1:m.c2),chao=dien(m.chao),cuoi=dien(m.cuoi),ky=dien(m.ky),sub=dien(v.chua?m.td1:m.td2).replace(/\s+/g,' ');
+  var dong=function(x,q){if(x.k&&x.k.length>1)return x.t+', '+x.k.length+' ngày: '+x.k.join(', ');return x.t+(x.sub?' ('+x.sub+')':'')+(q?', ngày '+dm(x.d):'')+(x.r?': đã làm '+x.r:'')};
+  var nhom=[['Việc của hôm nay',v.nay,0],['Bài các hôm trước chưa xong',qua,1]].filter(function(g){return g[1].length});
+  var chan='Email này được gửi tự động. Muốn ngừng nhận, anh/chị chỉ cần trả lời email này.',br=function(t){return esc(t).replace(/\n/g,'<br>')};
+  var text=[chao,'',dau,''].concat([].concat.apply([],nhom.map(function(g){return [g[0]+':'].concat(g[1].slice(0,MAX).map(function(x){return '- '+dong(x,g[2])}),g[1].length>MAX?['- và '+(g[1].length-MAX)+' việc nữa']:[],[''])})),[cuoi,'',ky,'','Góc học: '+link,chan]).join('\n');
+  var html='<div style="font:16px/1.55 Arial,sans-serif;color:#22201b;max-width:540px"><p>'+br(chao)+'</p><p style="font-size:18px"><b>'+br(dau)+'</b></p>'
+    +nhom.map(function(g){return '<p style="margin:18px 0 4px;color:'+(g[2]?'#b3402a':'#1f3b36')+'"><b>'+g[0]+'</b></p><ul style="margin:0;padding-left:20px">'+g[1].slice(0,MAX).map(function(x){return '<li style="margin:4px 0">'+esc(dong(x,g[2]))+'</li>'}).join('')+(g[1].length>MAX?'<li>và '+(g[1].length-MAX)+' việc nữa</li>':'')+'</ul>'}).join('')
+    +'<p style="margin-top:18px">'+br(cuoi)+'</p><p>'+br(ky)+'</p><p style="font-size:13px;color:#6f675a;border-top:1px solid #e6dfd2;padding-top:10px"><a href="'+esc(link)+'">Mở Góc học</a><br>'+chan+'</p></div>';
+  return {sub:sub,text:text,html:html}}
+return {viec:viec,thu:thu,MAU:MAU}})();
+
+/* ===== EMAIL NHẮC PHỤ HUYNH MỖI TỐI: ô cài đặt ở trang giáo viên (Apps Script gửi, mã ở kit/nhac) =====
+   hw_review/<uid>.ph = {mail:'a@x.com,b@y.com', on, nghi:'ngày nghỉ cuối cùng'}
+   hw_review/nhac     = {that: gửi thật cho phụ huynh?, lan:{luc, gui, xem, loi, thu}} (lan do Apps Script ghi sau mỗi lần chạy) */
+const phNghi=h=>!!(h&&h.nghi&&h.nghi>=isoDay(day0()));
+const phTxt=h=>!h||!h.mail?'Thêm email phụ huynh':!h.on?'Phụ huynh: đang tắt':phNghi(h)?`Phụ huynh: nghỉ đến ${dm2(h.nghi)}`:'Phụ huynh: đang bật';
+function phuHuynh(s,re){
+  const h=(ACC[s.id]||{}).ph||{},cd=ACC.nhac||{},l=cd.lan,ov=document.createElement('div');ov.className='edov';
+  const at=l&&new Date(l.luc),chay=l?`Lần chạy gần nhất: ${pad2(at.getHours())}:${pad2(at.getMinutes())} ngày ${at.getDate()}/${at.getMonth()+1}, gửi ${l.gui} email${l.thu?' thử':''}${l.loi?`, ${l.loi} em bị lỗi`:''}.`:'Chưa chạy lần nào. Cần cài phần tự gửi trước.';
+  ov.innerHTML=`<div class="edbox" role="dialog" aria-label="Email nhắc phụ huynh"><h3>Email nhắc phụ huynh · ${esc(s.name)}</h3>
+    <p class="muted" style="margin:0 0 12px">Mỗi tối, nếu em chưa làm hết việc của ngày hoặc còn nợ bài, hệ thống tự gửi email. Em làm đủ thì không gửi.</p>
+    <label>Email phụ huynh<input id="phM" type="text" inputmode="email" autocapitalize="none" spellcheck="false" maxlength="200" value="${esc(h.mail||'')}" placeholder="Hai người thì cách nhau bằng dấu phẩy"></label>
+    <label class="achk"><input type="checkbox" id="phO" ${h.on||!h.mail?'checked':''}> <span>Bật email nhắc cho em này</span></label>
+    <label>Tạm nghỉ đến hết ngày (không bắt buộc)<input id="phN" type="date" value="${phNghi(h)?esc(h.nghi):''}"></label>
+    <div class="aerr" id="phE" role="alert"></div>
+    <div style="border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:14px"><b>${cd.that?'Đang gửi thật cho phụ huynh':'Đang chạy thử: mọi email chỉ gửi về bạn'}</b><div class="muted" style="margin:3px 0 0">${esc(chay)}</div><button type="button" class="lnk" id="phT">${cd.that?'Quay lại chạy thử (tất cả các lớp)':'Bắt đầu gửi thật cho phụ huynh (tất cả các lớp)'}</button></div>
+    <div class="edact"><button class="btn alt" id="phX">Huỷ</button><button class="btn coral" id="phG">Lưu</button></div></div>`;
+  document.body.appendChild(ov);
+  const q=x=>ov.querySelector(x),err=q('#phE'),close=()=>ov.remove();
+  q('#phX').onclick=close;ov.onclick=e=>{if(e.target===ov)close()};ov.onkeydown=e=>{if(e.key==='Escape')close()};q('#phM').focus();
+  q('#phG').onclick=async()=>{
+    const M=q('#phM').value.split(/[,;\s]+/).filter(Boolean),sai=M.find(x=>!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(x));
+    if(sai){err.textContent=`“${sai}” chưa đúng dạng email.`;q('#phM').focus();return}
+    if(M.length>3){err.textContent='Nhiều nhất 3 email cho một em.';return}
+    q('#phG').disabled=true;
+    try{await F.setDoc(D('hw_review',s.id),{ph:{mail:M.join(','),on:!!M.length&&q('#phO').checked,nghi:q('#phN').value||''}},{merge:true});close();re()}
+    catch(e){err.textContent='Chưa lưu được: '+(e.code||e.message);q('#phG').disabled=false}};
+  q('#phT').onclick=async()=>{
+    const n=HWS.filter(x=>{const y=(ACC[x.id]||{}).ph;return y&&y.on&&y.mail}).length;
+    if(!cd.that&&!confirm(`Từ tối nay, email nhắc sẽ gửi thật cho phụ huynh của ${n} em đang bật. Bắt đầu nhé?`))return;
+    try{await F.setDoc(D('hw_review','nhac'),{that:!cd.that},{merge:true});close();re()}
+    catch(e){err.textContent='Chưa đổi được: '+(e.code||e.message)}};
+}
+/* ===== sửa mẫu email: mẫu chung + mẫu riêng từng lớp, xem trước bằng đúng hàm soạn thư (kit/nhac/nhac.js) =====
+   hw_review/nhac.mau = {chung:{td1,td2,chao,c1,c2,cuoi,ky}, <MÃ LỚP>:{…}}; ô trống = dùng mẫu chung, rồi mẫu gốc */
+function mauThu(c,re){
+  const M=JSON.parse(JSON.stringify((ACC.nhac||{}).mau||{})),co=x=>Object.values(M[x]||{}).some(Boolean);let ma=co(c.code)?c.code:'chung',chua=true,cur=null;
+  const O=[['td1','Tiêu đề khi con chưa học',1],['c1','Câu mở đầu khi con chưa học',2],['td2','Tiêu đề khi con học rồi nhưng còn thiếu',1],['c2','Câu mở đầu khi con còn thiếu',2],['chao','Lời chào',1],['cuoi','Lời nhắn cuối thư',4],['ky','Ký tên',1]];
+  const T=[['{ten}','tên con'],['{hoc}','đã học bao lâu'],['{so}','số việc còn thiếu'],['{lop}','tên lớp'],['{gv}','tên thầy/cô']];
+  const s=studentsOf(c.code).find(x=>x.id===SELS)||studentsOf(c.code)[0],k=isoDay(day0()),y=dayAdd(k,-1);
+  const V=()=>({chua,tu:chua?0:30,gv:0,nay:[{t:'Reading · Maps',r:'0/5 câu',d:k},{t:'Học từ vựng',r:'2/10 từ',d:k}],qua:[{t:'Luyện dịch câu',r:'0/5 câu',d:y,hn:1}]});
+  const ov=document.createElement('div');ov.className='edov';
+  ov.innerHTML=`<div class="edbox mauB" role="dialog" aria-label="Mẫu email phụ huynh"><h3>Mẫu email phụ huynh</h3>
+    <div class="bmode" role="group" aria-label="Mẫu dùng cho"><button type="button" data-ma="chung">Mẫu chung mọi lớp</button><button type="button" data-ma="${esc(c.code)}">Riêng lớp ${esc(c.name)}</button></div>
+    <p class="muted" id="mN" style="margin:0 0 10px"></p>
+    <div class="mauG"><div><div class="mauT"><span class="muted">Chèn vào ô đang gõ:</span>${T.map(([a,b])=>`<button type="button" class="btn sm alt" data-t="${a}">${b}</button>`).join('')}</div>
+      ${O.map(([id,t,r])=>`<label>${t}<textarea data-o="${id}" rows="${r}" maxlength="600"></textarea></label>`).join('')}</div>
+      <div><div class="bmode" role="group" aria-label="Xem trước"><button type="button" data-x="1">Con chưa học</button><button type="button" data-x="0">Con còn thiếu</button></div><div class="mauX"><b id="mS"></b><div id="mH"></div></div><p class="muted" style="margin:6px 0 0;font-size:13px">Bài trong phần xem trước chỉ là ví dụ. Khi gửi, danh sách việc được điền theo từng em.</p></div></div>
+    <div class="aerr" id="mE" role="alert"></div>
+    <div class="edact"><button class="btn alt" id="mX">Huỷ</button><button class="btn alt" id="mR"></button><button class="btn coral" id="mG">Lưu</button></div></div>`;
+  document.body.appendChild(ov);
+  const q=x=>ov.querySelector(x),A=[...ov.querySelectorAll('[data-o]')],nen=id=>(ma!=='chung'&&String((M.chung||{})[id]||'').trim())||NHAC.MAU[id];
+  const xem=()=>{const t=NHAC.thu(s?s.name:'Nguyễn Minh Anh',V(),TAV?TAV.name:'',HW_URL,M,{ma,ten:c.name});q('#mS').textContent=t.sub;q('#mH').innerHTML=t.html;ov.querySelectorAll('[data-x]').forEach(b=>b.classList.toggle('on',(b.dataset.x==='1')===chua))};
+  const nap=()=>{A.forEach(a=>{a.value=(M[ma]||{})[a.dataset.o]||nen(a.dataset.o)});ov.querySelectorAll('[data-ma]').forEach(b=>b.classList.toggle('on',b.dataset.ma===ma));
+    q('#mN').textContent=ma==='chung'?'Dùng cho mọi lớp chưa có mẫu riêng.':'Chỉ dùng cho lớp này. Ô nào bạn không sửa thì theo mẫu chung.';q('#mR').textContent=ma==='chung'?'Về mẫu gốc':'Bỏ mẫu riêng';xem()};
+  const ghi=a=>{const id=a.dataset.o,v=a.value.trim();(M[ma]=M[ma]||{})[id]=v===nen(id)?'':v;xem()};   // giống mẫu nền thì để trống, để sau này theo mẫu nền
+  A.forEach(a=>{a.onfocus=()=>{cur=a;if(/1$/.test(a.dataset.o)&&!chua){chua=true;xem()}if(/2$/.test(a.dataset.o)&&chua){chua=false;xem()}};a.oninput=()=>ghi(a);a.onblur=()=>{if(!a.value.trim())a.value=nen(a.dataset.o)}});
+  const close=()=>ov.remove();q('#mX').onclick=close;ov.onkeydown=e=>{if(e.key==='Escape')close()};
+  ov.querySelectorAll('[data-t]').forEach(b=>{b.onmousedown=e=>e.preventDefault();b.onclick=()=>{const a=cur||A[1];a.focus();a.setRangeText(b.dataset.t,a.selectionStart,a.selectionEnd,'end');ghi(a)}});
+  ov.querySelectorAll('[data-ma]').forEach(b=>b.onclick=()=>{ma=b.dataset.ma;nap()});
+  ov.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{chua=b.dataset.x==='1';xem()});
+  q('#mR').onclick=()=>{M[ma]=Object.fromEntries(O.map(o=>[o[0],'']));nap()};
+  q('#mG').onclick=async()=>{const la=Object.values(M).flatMap(x=>Object.values(x)).join(' ').match(/\{[^}]*\}/g)||[],sai=la.find(x=>!T.some(t=>t[0]===x));
+    if(sai){q('#mE').textContent=`“${sai}” không phải chỗ điền có sẵn. Bạn dùng các nút phía trên để chèn.`;return}
+    q('#mG').disabled=true;try{await F.setDoc(D('hw_review','nhac'),{mau:M},{merge:true});close();re()}catch(e){q('#mE').textContent='Chưa lưu được: '+(e.code||e.message);q('#mG').disabled=false}};
+  nap();
+}
+document.head.insertAdjacentHTML('beforeend',`<style>.edbox.mauB{width:min(980px,100%);max-height:94vh;overflow:auto}.mauG{display:grid;grid-template-columns:1fr 1fr;gap:20px}@media(max-width:760px){.mauG{grid-template-columns:1fr}}.edbox.mauB textarea{font-family:inherit;line-height:1.45;min-height:0;height:auto;margin:0;font-size:15px;font-weight:500;color:var(--ink);padding:9px 11px;border:1.5px solid var(--line);border-radius:11px;background:#fbf9f5;resize:vertical;width:100%;box-sizing:border-box}.mauT{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 12px;font-size:13px}.mauG>div:last-child{position:sticky;top:0;align-self:start}@media(max-width:760px){.mauG>div:last-child{position:static}}.mauX{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fff}.mauX>b{display:block;padding-bottom:10px;border-bottom:1px solid var(--line)}</style>`);
 
 /* ===== BỘ TỪ VỰNG & BỘ CÂU LUYỆN DỊCH (chèn sau teacher-hw.js, cùng module) =====
    Kho: hw_board/b_<id> = {kind:'vocab'|'tr', title, tags:[…], items:[…], created, updated}
@@ -1859,7 +2000,7 @@ function pickSentences(have,onAdd){
 /* ---------- lấy câu ví dụ (kèm bản dịch) từ các bộ từ vựng ---------- */
 let VOCL=null;
 function loadVocl(){if(VOCL)return Promise.resolve(VOCL);if(window.__VOCL)return Promise.resolve(VOCL=window.__VOCL);
-  return new Promise(ok=>{const sc=document.createElement('script');sc.src=new URL('vocab-lists.js?v=20261221203613',window.HW_URL?new URL(window.HW_URL,location.href):location.href).href;
+  return new Promise(ok=>{const sc=document.createElement('script');sc.src=new URL('vocab-lists.js?v=20261221213304',window.HW_URL?new URL(window.HW_URL,location.href):location.href).href;
     sc.onload=()=>ok(VOCL=window.__VOCL||{});sc.onerror=()=>ok(VOCL={});document.head.appendChild(sc)})}
 async function exampleSources(){
   const out=[];
