@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi">
-<head><script id="vchk">(function(){var V='20261221213304';window.__BUILD=V;
+<head><script id="vchk">(function(){var V='20261221235526';window.__BUILD=V;
 if(location.protocol==='file:')return;
 var K='vchk:'+location.pathname,top=window.top===window,last=Date.now(),shown=false;
 function get(){var u=new URL('version.json',location.href);u.searchParams.set('t',Date.now());
@@ -1388,19 +1388,21 @@ const dm2=k=>{const d=pDay(k);return `${d.getDate()}/${d.getMonth()+1}`};
 /* việc không chia, xong sau hạn: ngày làm bù */
 function buOf(a,s){const p=PRG[s.id]||{};if(!a.due||a.days>0||a.plan)return '';if(a.kind==='ext'){const d=(p.done||{})[a.id],k=d&&d.at?isoDay(new Date(d.at)):'';return k>a.due?k:''}const k=((p.pl||{})[a.id]||{})[a.due];return k&&k!=='x'&&k>a.due?k:''}
 /* khung chọn trong hộp giao việc */
+/* 'làm trong nhiều ngày': chọn ngày đầu và ngày cuối, số ngày tự tính (tính cả hai đầu; 0 = thiếu ngày, âm = ngày cuối trước ngày đầu) */
+const soNgay=(x,y)=>{if(!x||!y)return 0;const n=Math.round((Date.parse(y)-Date.parse(x))/864e5);return n<0?n:n+1};
 function chiaBox(ov,a,isNew,c){const q=x=>ov.querySelector(x),B=q('#eChia');let off=a.plan?a.plan.off||[]:[],on=!a.nochia,plan=null,sig='';
-  const draw=()=>{const lid=isNew?q('#eLes').value:a.lesson,l=LESSONS.find(x=>x.id===lid),site=isNew?q('#ePf').value==='site':a.kind!=='ext',md=q('#eMode').value,d0=q('#eDue').value,nd=parseInt(q('#eDays').value,10)||0,due=md==='days'?(d0&&nd>0&&nd<=60?dayAdd(d0,nd-1):''):md==='due'?d0:'',pk=isNew?(q('#eBai').pick?q('#eBai').pick():null):null,sel=isNew?(pk?pk.ids:null):a.ex||null,tot=pk?pk.n:isNew?(LMETA[lid]||{}).total:a.total,t=isoDay(day0()),fr=md==='days'&&d0>t?d0:t;
-    B.hidden=!site||!l;if(B.hidden){plan=null;sig='';return}
+  const draw=()=>{const lid=isNew?q('#eLes').value:a.lesson,l=LESSONS.find(x=>x.id===lid),site=isNew?q('#ePf').value==='site':a.kind!=='ext',md=q('#eMode').value,d0=q('#eDue').value,nd=soNgay(d0,q('#eEnd').value),due=md==='days'?(nd>0&&nd<=60?q('#eEnd').value:''):md==='due'?d0:'',pk=isNew?(q('#eBai').pick?q('#eBai').pick():null):null,sel=isNew?(pk?pk.ids:null):a.ex||null,tot=pk?pk.n:isNew?(LMETA[lid]||{}).total:a.total,t=isoDay(day0()),fr=md==='days'&&d0>t?d0:t;
+    q('#eEnd').min=d0;B.hidden=!site||!l;if(B.hidden){plan=null;sig='';return}
     /* chưa chia được thì nói lý do, kèm nút chọn nhanh hạn nộp */
-    const why=CHIA.TEST[lid]?'Bài kiểm tra làm một lần nên không chia theo ngày.':md==='days'&&!due?'Nhập ngày bắt đầu và số ngày để chia.':!due?'Muốn chia thì bài cần có hạn nộp.':due<=fr?(due<t?'Hạn nộp đã qua.':'Chỉ có một ngày để làm.')+' Chọn hạn xa hơn để chia.':'';
+    const why=CHIA.TEST[lid]?'Bài kiểm tra làm một lần nên không chia theo ngày.':md==='days'&&!due?(nd<0?'Ngày kết thúc đang trước ngày bắt đầu.':nd>60?'Chọn tối đa 60 ngày.':'Chọn ngày bắt đầu và ngày kết thúc để chia.'):!due?'Muốn chia thì bài cần có hạn nộp.':due<=fr?(due<t?'Hạn nộp đã qua.':'Chỉ có một ngày để làm.')+' Chọn hạn xa hơn để chia.':'';
     if(why){plan=null;const z=why+lid;if(sig===z)return;sig=z;B.innerHTML=`<b>Chia đều ra các ngày</b><p class="muted" style="margin:3px 0 0">${why}</p>${CHIA.TEST[lid]?'':`<div class="chd q">${[[3,'3 ngày'],[5,'5 ngày'],[7,'1 tuần'],[14,'2 tuần']].map(([n,x])=>`<button type="button" data-chn="${n}">Chia trong ${x}</button>`).join('')}</div>`}`;return}
     const s=JSON.stringify([lid,fr,due,sel,off,on]);if(s===sig)return;sig=s;const same=a.plan&&a.due===due&&(a.start||'')===(md==='days'?d0:'')&&JSON.stringify(a.plan.off||[])===JSON.stringify(off);
     plan=on?same?a.plan:CHIA.make(l,sel,tot,fr,due,off,CFN,isNew?null:daLam(a,c)):null;const mx=plan?Math.max(...plan.p.map(x=>x.n)):0;
     B.innerHTML=`<label class="achk"><input type="checkbox" id="eCh" ${on?'checked':''}> <span><b>Chia đều ra các ngày</b> đến hạn nộp</span></label>${on?`<div class="chd" role="group" aria-label="Ngày học">${[1,2,3,4,5,6,0].map(d=>`<button type="button" data-chd="${d}" aria-pressed="${!off.includes(d)}">${DSHORT[d]}</button>`).join('')}<span class="muted">bấm để bỏ ngày nghỉ</span></div>
       ${plan?`<p class="muted" style="margin:6px 0 4px">${plan.p.length} phần, mỗi ngày nhiều nhất ${mx} câu.${mx>45?' <b style="color:var(--late)">Hơi nhiều cho một ngày, bạn nên lùi hạn hoặc chọn ít bài hơn.</b>':''}</p><ol class="chl">${plan.p.map(x=>`<li><b>${DSHORT[pDay(x.d).getDay()]} ${dm2(x.d)}</b><span>${esc(x.lb)}</span><em>${x.n} câu</em></li>`).join('')}</ol>`:'<p class="muted" style="margin:6px 0">Không chia được: bài quá ngắn hoặc chỉ còn một ngày học. Bài sẽ giao với một hạn nộp.</p>'}`:''}`};
   const ph=()=>{draw();const x=q('#eDaily').closest('label');x.hidden=q('#eMode').value!=='days'||!!plan};   // đã chia theo câu thì không cần số phút mỗi ngày
-  const go=e=>{const t=e&&e.target,nb=t&&t.closest&&t.closest('[data-chn]');if(nb&&e.type==='click'){if(q('#eMode').value==='days'){q('#eDays').value=nb.dataset.chn;if(!q('#eDue').value||q('#eDue').value<isoDay(day0()))q('#eDue').value=isoDay(day0())}else{q('#eMode').value='due';q('#eMode').dispatchEvent(new Event('change'));q('#eDue').value=isoDay(plusDays(day0(),+nb.dataset.chn-1))}on=true;sig='';ph();if(q('#eCh'))q('#eCh').focus();return}const d=t&&t.closest&&t.closest('[data-chd]');if(t&&t.id==='eCh')on=t.checked;if(d&&e.type==='click'){const n=+d.dataset.chd;off=off.includes(n)?off.filter(x=>x!==n):[...off,n];if(off.length>6)off=off.filter(x=>x!==n)}const f=d?`[data-chd="${d.dataset.chd}"]`:t&&t.id==='eCh'?'#eCh':'';ph();if(f&&q(f))q(f).focus()};
-  ov.addEventListener('change',e=>setTimeout(()=>go(e)));ov.addEventListener('input',e=>{if(e.target.id==='eDays')setTimeout(()=>go(e))});ov.addEventListener('click',e=>{if(e.target.closest('[data-chd],[data-m],[data-chn]'))setTimeout(()=>go(e))});ph();return ()=>{draw();return {plan,off:!on}}}
+  const go=e=>{const t=e&&e.target,nb=t&&t.closest&&t.closest('[data-chn]');if(nb&&e.type==='click'){if(q('#eMode').value==='days'){if(!q('#eDue').value||q('#eDue').value<isoDay(day0()))q('#eDue').value=isoDay(day0());q('#eEnd').value=dayAdd(q('#eDue').value,+nb.dataset.chn-1)}else{q('#eMode').value='due';q('#eMode').dispatchEvent(new Event('change'));q('#eDue').value=isoDay(plusDays(day0(),+nb.dataset.chn-1))}on=true;sig='';ph();if(q('#eCh'))q('#eCh').focus();return}const d=t&&t.closest&&t.closest('[data-chd]');if(t&&t.id==='eCh')on=t.checked;if(d&&e.type==='click'){const n=+d.dataset.chd;off=off.includes(n)?off.filter(x=>x!==n):[...off,n];if(off.length>6)off=off.filter(x=>x!==n)}const f=d?`[data-chd="${d.dataset.chd}"]`:t&&t.id==='eCh'?'#eCh':'';ph();if(f&&q(f))q(f).focus()};
+  ov.addEventListener('change',e=>setTimeout(()=>go(e)));ov.addEventListener('click',e=>{if(e.target.closest('[data-chd],[data-m],[data-chn]'))setTimeout(()=>go(e))});ph();return ()=>{draw();return {plan,off:!on}}}
 /* phần các em (được giao) đều đã làm trước khi chia */
 function daLam(a,c){const S=studentsOf(c.code).filter(s=>forMe(a,s)).map(s=>(XCNT[a.lesson]||{})[s.id]||{ex:{},all:0}),sum=o=>Object.values(o.ex).reduce((x,y)=>x+y,0);
   return {is:x=>S.length>0&&S.every(o=>x.ids[0]==='@doc'?o.all-sum(o)>=x.n:x.ids.reduce((n,i)=>n+(o.ex[i]|0),0)>=x.n),n:S.length?Math.min(...S.map(o=>o.all)):0}}
@@ -1433,7 +1435,7 @@ function editAssign(c,a,re,dayK){
     <label class="eExt">Link bài<input id="eUrl" maxlength="500" value="${esc(a.url||'')}" placeholder="không bắt buộc"></label>
     <label>Kiểu hạn<select id="eMode"><option value="due">Hạn nộp</option><option value="days">Làm trong nhiều ngày</option><option value="none">Không có hạn</option></select></label>
     <div class="edrow"><label class="eDate"><span id="eDueL">Hạn</span><input id="eDue" type="date" value="${esc(mode0==='days'?a.start:(a.due||dayK||''))}"></label>
-      <label class="eDm">Số ngày<input id="eDays" type="number" min="1" max="60" value="${mode0==='days'?a.days:''}" placeholder="VD: 5"></label>
+      <label class="eDm">Ngày kết thúc<input id="eEnd" type="date" value="${mode0==='days'?esc(dayAdd(a.start,a.days-1)):''}"></label>
       <label class="eDm">Phút/ngày<input id="eDaily" type="number" min="5" max="300" value="${mode0==='days'?a.daily||'':''}" placeholder="VD: 20"></label>
       <label class="eDu">Số phút<input id="eMin" type="number" min="0" max="300" value="${a.min||''}" placeholder="không bắt buộc"></label></div>
     <label class="achk eExt eDu"><input type="checkbox" id="eClose" ${a.close?'checked':''}> <span><b>Tự đóng khi hết giờ</b> (cần có link)</span></label>
@@ -1464,8 +1466,8 @@ function editAssign(c,a,re,dayK){
       if(isNew){b.kind='ext';b.pf=q('#ePf').value}
       const cl=q('#eClose').checked&&m!=='days';if(cl&&!u){alert('Bài tự đóng khi hết giờ cần có link.');return}if(cl)b.close=true;else delete b.close}
     if(m==='due'&&!due){alert('Chọn hạn nộp.');q('#eDue').focus();return}
-    if(m==='days'){const days=parseInt(q('#eDays').value,10)||0,daily=parseInt(q('#eDaily').value,10)||0;
-      if(!due){alert('Chọn ngày bắt đầu.');return}if(days<1||days>60){alert('Nhập số ngày (1–60).');q('#eDays').focus();return}if(!(cz&&cz.plan)&&(daily<5||daily>300)){alert('Nhập số phút mỗi ngày (5–300).');q('#eDaily').focus();return}
+    if(m==='days'){const days=soNgay(due,q('#eEnd').value),daily=parseInt(q('#eDaily').value,10)||0;
+      if(!due){alert('Chọn ngày bắt đầu.');return}if(days<1||days>60){alert(days<0?'Ngày kết thúc phải từ ngày bắt đầu trở đi.':days>60?'Chọn tối đa 60 ngày.':'Chọn ngày kết thúc.');q('#eEnd').focus();return}if(!(cz&&cz.plan)&&(daily<5||daily>300)){alert('Nhập số phút mỗi ngày (5–300).');q('#eDaily').focus();return}
       Object.assign(b,{start:due,days});if(cz&&cz.plan)min=0;else{b.daily=daily;min=Math.min(300,days*daily)}due=dayAdd(due,days-1)}
     else if(!site&&b.url&&!min){alert('Nhập số phút em phải làm. Em tự tick được khi làm đủ một nửa số phút, đủ 100% thì bài tự tick.');q('#eMin').focus();return}
     delete b.plan;delete b.nochia;if(cz){if(cz.plan)b.plan=cz.plan;else if(cz.off)b.nochia=1}
@@ -2000,7 +2002,7 @@ function pickSentences(have,onAdd){
 /* ---------- lấy câu ví dụ (kèm bản dịch) từ các bộ từ vựng ---------- */
 let VOCL=null;
 function loadVocl(){if(VOCL)return Promise.resolve(VOCL);if(window.__VOCL)return Promise.resolve(VOCL=window.__VOCL);
-  return new Promise(ok=>{const sc=document.createElement('script');sc.src=new URL('vocab-lists.js?v=20261221213304',window.HW_URL?new URL(window.HW_URL,location.href):location.href).href;
+  return new Promise(ok=>{const sc=document.createElement('script');sc.src=new URL('vocab-lists.js?v=20261221235526',window.HW_URL?new URL(window.HW_URL,location.href):location.href).href;
     sc.onload=()=>ok(VOCL=window.__VOCL||{});sc.onerror=()=>ok(VOCL={});document.head.appendChild(sc)})}
 async function exampleSources(){
   const out=[];
