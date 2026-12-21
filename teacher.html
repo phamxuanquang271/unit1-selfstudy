@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi">
-<head><script id="vchk">(function(){var V='20261221133451';window.__BUILD=V;
+<head><script id="vchk">(function(){var V='20261221162611';window.__BUILD=V;
 if(location.protocol==='file:')return;
 var K='vchk:'+location.pathname,top=window.top===window,last=Date.now(),shown=false;
 function get(){var u=new URL('version.json',location.href);u.searchParams.set('t',Date.now());
@@ -1119,6 +1119,69 @@ window.__AIK="N3A2MzltZmJZRW1EUGRCdWMyZlcwV2N5WUYzYnlkR1dnOWdVU3dMYUp2WDhEUUU5Tm
   window.AIF=AIF;window.AIF.count=KEYS.length;
 })();
 
+/* THỜI GIAN HỌC theo tuần / tháng, dùng chung cho trang giáo viên (teacher-hw.js) và Góc học (homework.html).
+   Nguồn: hw_progress.data.time[ngày] = {site: em tự vào trang học, gv: học cùng thầy/cô} (giây); giờ ở trang khác không tính ở đây, giữ 400 ngày (kit/hwtime.js).
+   Cột = phút từng ngày · đường = nối đỉnh phần tự học của từng ngày, chung một trục phút.
+   GIOHOC.html(P,{hs: trang học sinh, nho: khung hẹp, title}) → chuỗi · GIOHOC.bind(root,vẽ lại) */
+window.GIOHOC=(function(){
+const GV0='2026-12-21';   // từ ngày này giờ học cùng thầy/cô mới được ghi riêng
+const TK=[['s','Tự vào trang học','#eb6834'],['g','Học cùng thầy/cô','#00856f']];
+let V={m:'w',o:0};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),p2=n=>String(n).padStart(2,'0');
+const iso=d=>`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`,add=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n),day0=()=>add(new Date(),0),dm=d=>`${d.getDate()}/${d.getMonth()+1}`;
+const DS=['CN','T2','T3','T4','T5','T6','T7'],mi=s=>Math.round(s/60),hm=s=>{const m=mi(s);return m<60?m+' phút':`${Math.floor(m/60)} giờ${m%60?' '+m%60+' phút':''}`},sh=s=>{const m=mi(s);return m<60?m+'′':`${Math.floor(m/60)}g${m%60?p2(m%60):''}`};
+const len=(a,b)=>Math.round((b-a)/864e5)+1;
+function span(m,o){const t=day0();if(m==='m'){const a=new Date(t.getFullYear(),t.getMonth()+o,1);return [a,new Date(a.getFullYear(),a.getMonth()+1,0)]}const a=add(t,-((t.getDay()+6)%7)+o*7);return [a,add(a,6)]}
+function html(P,opt){
+  const O=opt||{},t0=day0(),tk=iso(t0),W=V.m==='w';
+  const day=k=>{const o=((P.time||{})[k])||{},r={s:+o.site||0,g:+o.gv||0};r.t=r.s+r.g;return r};
+  const sum=(a,n)=>{const r={s:0,g:0,t:0,d:0};for(let i=0;i<n;i++){const y=day(iso(add(a,i)));for(const k of 'sgt')r[k]+=y[k];if(y.t>=60)r.d++}return r};
+  const first=Object.keys(P.time||{}).filter(k=>day(k).t>=60).sort()[0]||tk;
+  const [a,b]=span(V.m,V.o),n=len(a,b),ds=[...Array(n)].map((_,i)=>add(a,i)),v=ds.map(d=>day(iso(d))),S=sum(a,n);
+  /* đường: số phút tự học của từng ngày, từ ngày đầu có số liệu tới hôm nay */
+  const ln=ds.map((d,i)=>{const k=iso(d);return k>tk||k<first?null:v[i].s});
+  const mx=Math.max(1800,...v.map(x=>x.t)),st=[600,900,1800,3600,7200].find(x=>mx/x<=4)||14400,top=Math.ceil(mx/st)*st,ticks=[...Array(top/st+1)].map((_,i)=>i*st),pc=x=>Math.round(x*1000/top)/10;
+  const name=V.o===0?(W?'Tuần này':'Tháng này'):W?(V.o===-1?'Tuần trước':'Tuần'):`Tháng ${a.getMonth()+1}/${a.getFullYear()}`,old=iso(b)<GV0,gv=(r,e)=>!r.g&&iso(e)<GV0?'–':sh(r.g);
+  let cmp='';if(!O.hs){const [x,y]=span(V.m,V.o-1),pn=len(x,y),cn=V.o===0?Math.min(pn,len(a,t0)):pn,d=S.t-sum(x,cn).t;if(iso(x)>=first)cmp=`So với ${cn<pn?cn+' ngày đầu ':''}${W?'tuần':'tháng'} trước đó: <b>${d>=0?'▲ tăng':'▼ giảm'} ${hm(Math.abs(d))}</b>`}
+  const rows=[];for(let o=0;o>-(W?10:12);o--){const [x,y]=span(V.m,o);if(o<0&&iso(y)<first)break;rows.push([o,x,y,sum(x,len(x,y))])}
+  const rm=Math.max(1,...rows.map(r=>r[3].t)),seg=r=>TK.filter(([k])=>r[k]>=30).map(([k,,c])=>`<i style="flex:${r[k]};background:${c}"></i>`).join('');
+  const hi=v.reduce((m,x,i)=>x.t>v[m].t?i:m,0),pts=ln.map((x,i)=>x===null?null:`${i+.5},${100-pc(x)}`).filter(Boolean);
+  const tip=(x,i)=>esc(JSON.stringify([`${DS[ds[i].getDay()]} ${dm(ds[i])}`,hm(x.t),TK.filter(([k])=>x[k]>=30).map(([k,l,c])=>[c,O.hs&&k==='s'?'Em tự học':l,sh(x[k])])]));
+  return `<div class="ghC ${O.hs||O.nho?'hs':''}"><div class="ghT">${O.title?`<h2>${esc(O.title)}</h2>`:''}<div class="ghM" role="group" aria-label="Xem theo"><button type="button" data-ghm="w" aria-pressed="${W}">Tuần</button><button type="button" data-ghm="m" aria-pressed="${!W}">Tháng</button></div>
+     <div class="ghN">${V.o?`<button type="button" data-gho="0" data-w="n">${W?'Tuần này':'Tháng này'}</button>`:''}<button type="button" data-gho="${V.o-1}" data-w="p" aria-label="${W?'Tuần':'Tháng'} trước" ${iso(a)<=first?'disabled':''}>←</button><button type="button" data-gho="${V.o+1}" data-w="s" aria-label="${W?'Tuần':'Tháng'} sau" ${V.o>=0?'disabled':''}>→</button></div></div>
+   <div class="ghH"><b>${name}</b> <span>${dm(a)} – ${dm(b)}</span></div>
+   <div class="ghS"><div class="ghA"><b>${sh(S.t)}</b><span>Tổng · ${S.d} ngày có học</span></div>${TK.map(([k,l,c])=>`<div style="--c:${c}"><b>${k==='g'?gv(S,b):sh(S[k])}</b><span><i></i>${O.hs&&k==='s'?'Em tự học':l}</span></div>`).join('')}</div>
+   <div class="ghG ${W?'w':'m'}" tabindex="0" role="img" aria-label="Biểu đồ phút học từng ngày và đường nối giờ tự học. Dùng phím mũi tên trái, phải để xem từng ngày. Số tổng có trong bảng bên dưới.">
+     <div class="ghY">${ticks.map(x=>`<span style="bottom:${pc(x)}%">${mi(x)}′</span>`).join('')}</div>
+     <div class="ghP">${ticks.map(x=>`<u style="bottom:${pc(x)}%"></u>`).join('')}<div class="ghB" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${v.map((x,i)=>`<div data-tip="${tip(x,i)}" class="${iso(ds[i])===tk?'t':''}"><div class="ghb" style="height:${pc(x.t)}%">${seg(x)}</div>${x.t>=60&&(W||i===hi)?`<em style="bottom:${pc(x.t)}%">${mi(x.t)}′</em>`:''}</div>`).join('')}</div>
+       ${pts.length>1?`<svg viewBox="0 0 ${n} 100" preserveAspectRatio="none" aria-hidden="true"><polyline class="h" points="${pts.join(' ')}"/><polyline points="${pts.join(' ')}"/></svg>`:''}${ln.map((x,i)=>x>=60?`<b class="dot" style="left:${(i+.5)*100/n}%;bottom:${pc(x)}%"></b>`:'').join('')}<div class="tip" hidden></div></div>
+     <div class="ghX" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${ds.map((d,i)=>`<span class="${iso(d)===tk?'t':''}">${W?(iso(d)===tk?'Nay':DS[d.getDay()]):i===0||(i+1)%5===0?i+1:''}</span>`).join('')}</div></div>
+   <div class="ghL">${TK.filter(([k])=>S[k]>=60).map(([k,l,c])=>`<span><i style="background:${c}"></i>${O.hs&&k==='s'?'Em tự học':l}</span>`).join('')}<span><i class="ln"></i>${O.hs?'Giờ em tự học':'Giờ tự học'} từng ngày</span></div>
+   ${cmp?`<p>${cmp}</p>`:''}${iso(a)<GV0?`<p>Giờ học cùng thầy/cô được ghi riêng từ ${dm(new Date(GV0+'T00:00:00'))}. Trước ngày đó, phần này nằm chung trong giờ tự học.</p>`:''}
+   <table><thead><tr><th>${W?'Các tuần':'Các tháng'}</th><th class="br"></th><th>Tổng</th><th>Tự học</th><th>Cùng thầy/cô</th><th>Số ngày</th></tr></thead><tbody>${rows.map(([o,x,y,r])=>`<tr class="${o===V.o?'on':''}"><td><button type="button" data-gho="${o}" data-w="r${-o}">${W?`${dm(x)} – ${dm(y)}`:`Tháng ${x.getMonth()+1}/${x.getFullYear()}`}</button></td><td class="br"><span style="width:${Math.round(r.t*100/rm)}%">${seg(r)}</span></td><td><b>${sh(r.t)}</b></td><td>${sh(r.s)}</td><td>${gv(r,y)}</td><td>${r.d}</td></tr>`).join('')}</tbody></table></div>`}
+function bind(root,draw){const R=root.querySelector('.ghC');if(!R)return;
+  const go=(f,sel)=>{f();const y=scrollY;draw();scrollTo(0,y);const e=document.querySelector('.ghC '+sel);if(e&&!e.disabled)e.focus({preventScroll:true})};
+  R.querySelectorAll('[data-ghm]').forEach(b=>b.onclick=()=>go(()=>V={m:b.dataset.ghm,o:0},`[data-ghm=${b.dataset.ghm}]`));
+  R.querySelectorAll('[data-gho]').forEach(b=>b.onclick=()=>go(()=>V.o=Math.min(0,+b.dataset.gho),`[data-w=${b.dataset.w}]`));
+  const G=R.querySelector('.ghG'),T=G.querySelector('.tip'),C=[...G.querySelectorAll('.ghB>div')];let cur=-1;
+  const hide=()=>{T.hidden=true;C.forEach(c=>c.classList.remove('hv'));cur=-1},show=i=>{if(i===cur||!C[i])return;cur=i;C.forEach((c,j)=>c.classList.toggle('hv',j===i));const [d,t,L]=JSON.parse(C[i].dataset.tip);
+    T.innerHTML=`<b>${esc(d)} · ${esc(t)}</b>${L.map(([c,l,x])=>`<span><i style="background:${esc(c)}"></i>${esc(l)} <em>${esc(x)}</em></span>`).join('')}`;T.hidden=false;
+    const w=T.parentElement.offsetWidth,x=(i+.5)*w/C.length;T.style.left=Math.max(0,Math.min(w-T.offsetWidth,x<w/2?x+14:x-T.offsetWidth-14))+'px'};
+  const at=e=>{const r=C[0].parentElement.getBoundingClientRect();show(Math.max(0,Math.min(C.length-1,Math.floor((e.clientX-r.left)*C.length/r.width))))},P=G.querySelector('.ghP');
+  P.onpointermove=at;P.onpointerdown=at;P.onpointerleave=e=>{if(e.pointerType==='mouse')hide()};G.onblur=hide;
+  G.onkeydown=e=>{if(e.key==='Escape')return hide();const d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(!d)return;e.preventDefault();show(cur<0?Math.max(0,C.findIndex(c=>c.classList.contains('t'))):Math.max(0,Math.min(C.length-1,cur+d)))}}
+const css=document.createElement('style');css.textContent=`.ghC{color:#22201b;font-size:14px}.ghT{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:10px}.ghT h2{margin:0;font-size:21px}.ghM{display:flex;gap:3px;background:#f1ece2;border-radius:11px;padding:3px}.ghC .ghM button{border:0;background:none;border-radius:8px;min-height:34px;padding:0 18px;font:inherit;font-weight:600;color:#5f584d;cursor:pointer}.ghC .ghM button[aria-pressed=true]{background:#fff;color:#1f3b36;box-shadow:0 1px 3px #22201b1f}
+.ghN{margin-left:auto;display:flex;gap:6px}.ghC .ghN button{border:1px solid #ddd5c6;background:#fff;border-radius:10px;min-width:38px;min-height:36px;padding:0 11px;font:inherit;font-weight:600;color:#22201b;cursor:pointer}.ghC .ghN button:disabled{opacity:.35;cursor:default}.ghH{font-size:15px;margin-bottom:8px}.ghH span,.ghS span,.ghC p{color:#6f695e}
+.ghS{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:flex-end;margin-bottom:22px}.ghS b{display:block;font:700 22px/1.2 'Bricolage Grotesque',sans-serif}.ghS .ghA b{font-size:32px}.ghS span{font-size:13px;display:flex;align-items:center;gap:6px}.ghS i,.ghL i,.ghC .tip i{width:10px;height:10px;border-radius:3px;background:var(--c);flex:none}.ghC i.ln{height:2px!important;width:16px!important;border-radius:0!important;background:#8f2f0c!important}
+.ghG{position:relative;padding-left:36px;border-radius:8px}.ghG:focus-visible{outline:2px solid #1f3b36;outline-offset:6px}.ghY{position:absolute;left:0;top:0;height:190px;width:30px}.ghY span{position:absolute;right:0;transform:translateY(50%);font-size:11.5px;color:#6f695e;font-variant-numeric:tabular-nums}.ghP{position:relative;height:190px;touch-action:pan-y}.ghP u{position:absolute;left:0;right:0;height:1px;background:#ebe5d9}
+.ghB{position:absolute;inset:0;display:grid}.ghB>div{position:relative;display:flex;align-items:flex-end;justify-content:center;min-width:0}.ghB .hv{background:#22201b0d}.ghB .ghb{width:62%;max-width:24px;display:flex;flex-direction:column-reverse;gap:2px;border-radius:4px 4px 0 0;overflow:hidden}.ghG.m .ghb{width:74%}.ghB .ghb i{display:block;min-height:2px}.ghB em{position:absolute;left:50%;transform:translateX(-50%);margin-bottom:6px;font:700 12px/1 system-ui,sans-serif;background:#fff;padding:1px 3px;border-radius:4px;z-index:2;white-space:nowrap}
+.ghP svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}.ghP polyline{fill:none;stroke:#8f2f0c;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}.ghP polyline.h{stroke:#fff;stroke-width:6}.ghP .dot{position:absolute;width:9px;height:9px;border-radius:50%;background:#8f2f0c;box-shadow:0 0 0 2px #fff;transform:translate(-50%,50%);pointer-events:none}
+.ghG.m polyline.h{display:none}.ghG.m .dot{width:6px;height:6px;box-shadow:0 0 0 1.5px #fff}.ghC .tip{position:absolute;bottom:calc(100% + 6px);z-index:5;background:#fff;border:1px solid #ddd5c6;border-radius:10px;box-shadow:0 6px 18px #22201b26;padding:8px 11px;font-size:13px;pointer-events:none;white-space:nowrap}.ghC .tip[hidden]{display:none}.ghC .tip span{display:flex;align-items:center;gap:7px;margin-top:3px}.ghC .tip em{font-style:normal;font-weight:700;margin-left:auto;padding-left:12px}
+.ghX{display:grid;margin-top:6px;font-size:11.5px;color:#6f695e;text-align:center}.ghX span{min-width:0;white-space:nowrap;display:flex;justify-content:center}.ghX .t{color:#22201b;font-weight:700}.ghL{display:flex;flex-wrap:wrap;gap:6px 16px;margin:12px 0 0;font-size:13px;color:#4d483f}.ghL span{display:flex;align-items:center;gap:6px}.ghC p{margin:10px 0 0;font-size:13.5px}.ghC p b{color:#22201b}
+.ghC table{width:100%;border-collapse:collapse;margin-top:16px;font-size:14px}.ghC th{font-size:12px;font-weight:600;color:#6f695e;text-align:right;padding:4px 7px;text-transform:none;letter-spacing:0;background:none}.ghC td{border-top:1px solid #ebe5d9;padding:3px 7px;text-align:right;vertical-align:middle;white-space:nowrap;font-variant-numeric:tabular-nums}.ghC th:first-child,.ghC td:first-child{text-align:left}.ghC .br{width:40%}.ghC .br span{display:flex;gap:2px;height:10px;border-radius:3px;overflow:hidden}.ghC .br i{display:block;min-width:2px}.ghC td button{border:0;background:none;padding:7px 0;font:inherit;font-weight:600;color:#1f3b36;text-decoration:underline;cursor:pointer}.ghC tr.on td{background:#f1ece2}.ghC tr.on button{text-decoration:none}
+.ghC.hs .br{display:none}.ghC.hs table{font-size:13.5px}.ghC.hs th,.ghC.hs td{padding-left:4px;padding-right:4px}.ghC.hs th{white-space:normal;vertical-align:bottom}@media(max-width:700px){.ghC .br{display:none}.ghC td,.ghC th{padding-left:4px;padding-right:4px}.ghC th{white-space:normal;vertical-align:bottom}}`;document.head.appendChild(css);
+return {html,bind,set:m=>{V={m,o:0}}}})();
+
 /* ===== GÓC HỌC · LỚP, BÀI TẬP & THỜI GIAN HỌC (chèn vào cuối module của teacher.html) =====
    hw_board/c_<MÃ> = lớp {name, assign:[…], created}. Mỗi việc trong assign:
      bài trên trang lớp {id, lesson, kind:'unit'|'reading', title, url, total, due, min, note}
@@ -1140,7 +1203,7 @@ const pDay=s=>{const [y,m,d]=String(s||'').split('-').map(Number);return y?new D
 const plusDays=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
 const day0=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
 const DSHORT=['CN','T2','T3','T4','T5','T6','T7'];
-const PFS={site:['Trang lớp','#ff7a4d'],ln:['Luyennoi','#6b4bd8'],im:['IELTS MATES','#2f6fd6'],wg:['Wayground','#d6457a'],doc:['File Word','#8a6d4b'],other:['Khác','#7a8a86'],own:['Tự học','#1f3b36']};
+const PFS={site:['Trang lớp','#ff7a4d'],ln:['Luyennoi','#6b4bd8'],im:['IELTS MATES','#2f6fd6'],wg:['Wayground','#d6457a'],doc:['File Word','#8a6d4b'],other:['Khác','#7a8a86'],own:['Tự học','#1f3b36'],gv:['Cùng thầy/cô','#00856f']};
 const pfOfA=a=>a.kind==='ext'?(PFS[a.pf]?a.pf:'other'):'site';
 const mins=s=>Math.round((s||0)/60);
 const hmTxt=s=>{const m=mins(s);return m<60?`${m}′`:`${Math.floor(m/60)}g${m%60?pad2(m%60):''}`};
@@ -1222,6 +1285,7 @@ const exDone=d=>{const o={};let j={};try{j=JSON.parse(d.data)||{}}catch(e){}for(
 const exSum=(a,u)=>(a.ex||[]).reduce((n,x)=>n+(((XPROG[a.lesson]||{})[u]||{})[x]|0),0);
 async function xLoad(les,ids){const X=XPROG[les]=XPROG[les]||{};await Promise.all(ids.map(async u=>{try{const s=await F.getDoc(D(les+'_progress',u));X[u]=s.exists()?exDone(s.data()):{}}catch(e){X[u]=X[u]||{}}}))}
 const forMe=(a,s)=>!a.to||!a.to.length||a.to.includes(s.id);
+let GHO=!!localStorage.getItem('tc:gh');   // thẻ Thời gian học đang mở (nhớ theo máy)
 let HWC=[],HWS=[],ACC={},PRG={},PRGT={},LPROG={},SELC=localStorage.getItem('tc:cls')||'',SELS='',WK=0,ADDDAY='';
 async function hwView(){
   if(!app.querySelector('.gh,.lib'))app.innerHTML='<div class="card">Đang tải các lớp…</div>';
@@ -1269,7 +1333,7 @@ function editAssign(c,a,re,dayK){
   const dShow=k=>{const d=new Date(k+'T00:00:00');return `${DSHORT[d.getDay()]} ${d.getDate()}/${d.getMonth()+1}`};
   const ov=document.createElement('div');ov.className='edov';
   ov.innerHTML=`<div class="edbox"><h3>${isNew?'Giao việc'+(dayK?' · '+dShow(dayK):''):'Sửa việc đã giao'}</h3>
-    ${isNew?`<label>Nền tảng<select id="ePf">${Object.entries(PFS).filter(([k])=>k!=='own').map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')}</select></label>
+    ${isNew?`<label>Nền tảng<select id="ePf">${Object.entries(PFS).filter(([k])=>k!=='own'&&k!=='gv').map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')}</select></label>
       <label class="eSite">Bài<select id="eLes">${window.lesOptions?window.lesOptions():LESSONS.map(l=>`<option value="${l.id}">${esc(l.title)} (${LMETA[l.id].total} câu)</option>`).join('')}</select></label><p class="muted eSite" id="eAuto" style="margin:-4px 0 10px"></p><div class="eSite" id="eBai"></div>${st.length>1?`<fieldset class="eSite bto"><legend>Giao cho</legend>${st.map(s=>`<label class="achk"><input type="checkbox" value="${esc(s.id)}" checked> <span>${esc(s.name)}</span></label>`).join('')}</fieldset>`:''}`
      :site0?`<p class="muted" style="margin:0 0 10px"><b>${esc(a.title)}</b> · ${a.total} câu${a.to&&a.to.length?' · chỉ giao: '+st.filter(s=>a.to.includes(s.id)).map(s=>esc(s.name)).join(', '):''}</p>`:''}
     <label class="eExt">Tên việc<input id="eTitle" maxlength="120" value="${esc(a.title||'')}" placeholder="VD: Speaking Part 2 · Describe a place"></label>
@@ -1415,14 +1479,15 @@ function classMain(c){
       <div class="gacts">${LESSONS.some(l=>l.teach)?`<button class="btn sm coral" data-teach title="Mở bài thành slide, xem bài làm của học viên ngay khi dạy">🎓 Dạy lớp này</button>`:''}<button class="btn sm" data-banks title="Bộ từ vựng và câu luyện dịch giao cho lớp">📘 Bộ từ &amp; luyện dịch${((c.vsets||[]).length+(c.tsets||[]).length)?` · ${(c.vsets||[]).length+(c.tsets||[]).length}`:''}</button><button class="btn sm alt" data-ren>Đổi tên lớp</button><button class="btn sm alt" data-copy="${esc(link)}">Copy link vào lớp</button><button class="btn sm red" data-del>Xoá lớp</button></div>
     </div>
     ${st.length?`<div class="schips">${st.map(x=>`<button class="${x.id===SELS?'on':''}" data-sel="${x.id}">${AV.box(SAV(x.id),x.name,'cav')}${esc(x.name)}${window.PET?PET.mini(PRG[x.id],(ACC[x.id]&&ACC[x.id].goal)|0||60,22):''}</button>`).join('')}</div>`:''}
-    ${s?`<div class="gstats">
+    ${s?`<div class="gstats" ${GHO?'style="align-items:start"':''}>
       <div class="card"><div class="lbl">Hôm nay</div><div class="big">${mins(todayS)}<small>/ ${goal} phút</small></div><div class="meter"><i style="width:${Math.min(100,Math.round(mins(todayS)*100/goal))}%"></i></div>
         <div class="sub">${lastUp?`Cập nhật ${when(lastUp.getTime())}`:'Chưa có dữ liệu giờ học'}${streak>1?` · 🔥 ${streak} ngày liên tục`:''}</div>
         <button class="lnk" data-goal="${s.id}">Mục tiêu ${goal} phút/ngày · đổi</button></div>
       <div class="card"><div class="lbl">${WK?'Tuần đang xem':'Tuần này'} · ${hmTxt(weekS)}</div>
         <div class="chart">${dk.map((k,i)=>`<div class="col ${k===tk?'t':''}"><em>${dayTot[i]>=60?mins(dayTot[i])+'′':''}</em><div class="stack"><div class="fill" style="height:${Math.round(dayTot[i]*100/top)}%">${keys.filter(x=>perDay[i][x]>=30).map(x=>`<i style="flex:${perDay[i][x]};background:${PFS[x][1]}"></i>`).join('')}</div></div><small>${k===tk?'Nay':DSHORT[days[i].getDay()]}</small></div>`).join('')}</div>
         ${s&&measS?`<div class="sub split">Đo khi mở bài ở trang khác: <b>${hmTxt(measS)}</b></div>`:''}
-        <div class="legend">${pfTot.length?pfTot.map(([k,v])=>`<span style="--c:${PFS[k][1]}"><i></i>${esc(PFS[k][0])} ${hmTxt(v)}</span>`).join(''):'<span>Chưa có giờ học trong tuần này.</span>'}</div></div>
+        <div class="legend">${pfTot.length?pfTot.map(([k,v])=>`<span style="--c:${PFS[k][1]}"><i></i>${esc(PFS[k][0])} ${hmTxt(v)}</span>`).join(''):'<span>Chưa có giờ học trong tuần này.</span>'}</div>
+        <button type="button" class="lnk" id="ghB" aria-expanded="${GHO}">${GHO?'Thu gọn':'Xem các tuần trước và theo tháng'}</button>${GHO?`<div id="ghT" style="margin-top:12px;padding-top:16px;border-top:1px solid var(--line)">${GIOHOC.html(p,{nho:1})}</div>`:''}</div>
       <div class="card"><div class="lbl">Bài tập ${WK?'tuần đang xem':'tuần này'}</div><div class="big">${wkDone}<small>/ ${wk.length} xong</small></div>
         <div class="sub">${wkLate?`<b style="color:var(--late)">${wkLate} bài trễ hạn</b>`:'Không có bài trễ'}</div>
         <div class="sub">So với tuần trước: <b class="${weekS>=prevS?'up':'down'}">${weekS>=prevS?'+':'−'}${hmTxt(Math.abs(weekS-prevS))}</b> học</div></div>
@@ -1509,6 +1574,8 @@ function bindHW(c){
   const g=$('[data-goal]');if(g)g.onclick=async()=>{const s=HWS.find(x=>x.id===g.dataset.goal),cur=(ACC[s.id]&&ACC[s.id].goal)||60;
     const v=parseInt(prompt(`Mục tiêu học mỗi ngày của ${s.name} (phút):`,cur),10);if(!v||v<5||v>600)return;
     try{await F.setDoc(D('hw_review',s.id),{goal:v},{merge:true});re()}catch(e){alert('Chưa lưu được: '+(e.code||e.message))}};
+  if($('#ghB'))$('#ghB').onclick=()=>{GHO=!GHO;try{localStorage.setItem('tc:gh',GHO?1:'')}catch(e){}if(GHO)GIOHOC.set('m');const y=scrollY;drawHW();scrollTo(0,y);$('#ghB').focus({preventScroll:true})};
+  if($('#ghT'))GIOHOC.bind($('#ghT'),drawHW);   // thời gian học theo tuần / tháng (giohoc.js)
   // thêm việc
   $$('[data-day]').forEach(b=>b.onclick=()=>editAssign(c,null,re,b.dataset.day));  // ＋ ở một ngày: giao việc vào ngày đó
   // sửa việc đã giao
@@ -1664,7 +1731,7 @@ function pickSentences(have,onAdd){
 /* ---------- lấy câu ví dụ (kèm bản dịch) từ các bộ từ vựng ---------- */
 let VOCL=null;
 function loadVocl(){if(VOCL)return Promise.resolve(VOCL);if(window.__VOCL)return Promise.resolve(VOCL=window.__VOCL);
-  return new Promise(ok=>{const sc=document.createElement('script');sc.src=new URL('vocab-lists.js?v=20261221133451',window.HW_URL?new URL(window.HW_URL,location.href):location.href).href;
+  return new Promise(ok=>{const sc=document.createElement('script');sc.src=new URL('vocab-lists.js?v=20261221162611',window.HW_URL?new URL(window.HW_URL,location.href):location.href).href;
     sc.onload=()=>ok(VOCL=window.__VOCL||{});sc.onerror=()=>ok(VOCL={});document.head.appendChild(sc)})}
 async function exampleSources(){
   const out=[];
