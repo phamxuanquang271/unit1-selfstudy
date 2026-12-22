@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi">
-<head><script id="vchk">(function(){var V='20261222143421';window.__BUILD=V;
+<head><script id="vchk">(function(){var V='20261222155410';window.__BUILD=V;
 if(location.protocol==='file:')return;
 var K='vchk:'+location.pathname,top=window.top===window,last=Date.now(),shown=false;
 function get(){var u=new URL('version.json',location.href);u.searchParams.set('t',Date.now());
@@ -1578,11 +1578,21 @@ function classMain(c){
   const nodue=c.assign.filter(a=>!a.due);
   // hoạt động gần đây
   const feed=[];
+  // thống kê lỗi sai: srs[k].er {dạng câu: số lần} do kit/srs.js đếm; dữ liệu cũ chỉ có lap (số lượt sai)
+  const DANG={gap:'điền vào câu',mean:'nhìn nghĩa chọn từ',listen:'nghe chép từ',hear:'nghe chọn nghĩa',type:'gõ lại từ'};
+  const saiCua=S=>Object.keys(S||{}).map(k=>{const x=S[k],er=x.er||{},n=Math.max(Object.values(er).reduce((a,b)=>a+(b|0),0),x.lap|0);return {k,w:x.wd||k.slice(k.indexOf(':')+1),n,er,el:x.el||'',nho:x.b>=5}}).filter(x=>x.n>0);
+  const dangTxt=er=>Object.entries(er).filter(x=>DANG[x[0]]).sort((a,b)=>b[1]-a[1]).map(([d,n])=>DANG[d]+' '+n).join(', ');
+  function lopSai(){   // từ nhiều em trong lớp cùng sai (từ em nào đã nhớ lâu thì không tính em đó)
+    if(st.length<2)return '';const G={};
+    for(const x of st)for(const e of saiCua((PRG[x.id]||{}).srs)){if(e.nho)continue;const g=G[e.w.toLowerCase()]=G[e.w.toLowerCase()]||{w:e.w,n:0,em:[],er:{}};g.n+=e.n;if(!g.em.some(y=>y.id===x.id))g.em.push({id:x.id,name:x.name,n:e.n});for(const d in e.er)g.er[d]=(g.er[d]|0)+e.er[d]}
+    const L=Object.values(G).filter(g=>g.em.length>1).sort((a,b)=>b.em.length-a.em.length||b.n-a.n).slice(0,15);
+    return `<div class="card srsT"><div class="lbl">Từ cả lớp hay sai</div>${L.length?`<div style="overflow:auto"><table class="acc"><tr><th>Từ</th><th>Số em sai</th><th>Tổng lần sai</th><th>Sai ở dạng câu</th></tr>${L.map(g=>`<tr><td><b>${esc(g.w)}</b></td><td title="${esc(g.em.map(y=>y.name+' ×'+y.n).join(', '))}">${g.em.length}/${st.length} em</td><td>${g.n}</td><td class="muted">${esc(dangTxt(g.er))||'–'}</td></tr>`).join('')}</table></div>`:'<p class="muted" style="margin:6px 0 0">Chưa có từ nào từ hai em trở lên cùng sai.</p>'}</div>`;
+  }
   function srsCard(p){
     const S=p.srs||{},ks=Object.keys(S);if(!ks.length)return `<div class="card srsT"><div class="lbl">Ôn từ vựng</div><p class="muted" style="margin:6px 0 0">Em chưa ôn từ nào. Sổ từ (từ tự thêm + từ làm sai trong bài kiểm tra từ vựng) và từ trong bộ thẻ thầy/cô giao sẽ hiện ở ô Ôn từ trên trang Góc học của em.</p>${bankProgHTML(c,p)}</div>`;
     const v=ks.map(k=>S[k]),n=v.reduce((a,x)=>a+(x.n||0),0),ok=v.reduce((a,x)=>a+(x.ok||0),0),fw=v.reduce((a,x)=>a+(x.fw||0),0);
     const due=v.filter(x=>x.due<=tk).length,master=v.filter(x=>x.b>=5).length,name=k=>k.slice(k.indexOf(':')+1);
-    const hard=ks.filter(k=>S[k].lap>=3).sort((a,b)=>S[b].lap-S[a].lap),L=p.srsLog||{};
+    const E=saiCua(S),hard=E.filter(x=>x.n>=2&&!x.nho).sort((a,b)=>b.n-a.n||(a.el<b.el?1:-1)),D={},L=p.srsLog||{};E.forEach(x=>{for(const d in x.er)D[d]=(D[d]|0)+x.er[d]});
     let sk=0;{let d=new Date(t0);if(!L[isoDay(d)])d=plusDays(d,-1);while(L[isoDay(d)]){sk++;d=plusDays(d,-1)}}
     const last=Object.keys(L).sort().pop(),gap=last?Math.round((t0-new Date(last+'T00:00:00'))/864e5):null;
     const days=[...Array(14)].map((_,i)=>isoDay(plusDays(t0,i-13))),mx=Math.max(1,...days.map(k=>(L[k]||{}).n||0));
@@ -1590,7 +1600,8 @@ function classMain(c){
       <div class="srsRow"><div><b>${ks.length}</b><span>từ đang ôn</span></div><div><b>${master}</b><span>đã nhớ lâu</span></div><div><b class="${due>15?'down':''}">${due}</b><span>đến hạn hôm nay</span></div><div><b>${n?Math.round(ok/n*100)+'%':'–'}</b><span>trả lời đúng</span></div>
         <div class="sb">${days.map(k=>{const x=L[k]||{};return `<i title="${k.slice(8)}/${k.slice(5,7)}: ${x.n||0} từ" style="height:${Math.round((x.n||0)*100/mx)}%;opacity:${x.n?1:.25}"></i>`}).join('')}<small>14 ngày</small></div></div>${bankProgHTML(c,p)}
       <div class="sub">${last?(gap===0?'Đã ôn hôm nay':gap===1?'Lần ôn gần nhất: hôm qua':`<b style="color:var(--late)">Đã ${gap} ngày chưa ôn</b>`):'Chưa ôn lần nào'}${sk>1?` · 🔥 ${sk} ngày liên tục`:''}${n>=10&&fw/n>=.25?` · <b style="color:var(--late)">Hay trả lời vội rồi sai (${fw}/${n} câu)</b>`:''}</div>
-      ${hard.length?`<div class="sub">Từ hay quên: ${hard.slice(0,12).map(k=>`<span class="hw">${esc(name(k))} <small>×${S[k].lap}</small></span>`).join(' ')}</div>`:''}
+      ${hard.length?`<div class="sub">Từ sai nhiều nhất: ${hard.slice(0,12).map(x=>`<span class="hw" title="${esc((dangTxt(x.er)?'Sai ở dạng: '+dangTxt(x.er):'')+(x.el?' · lần gần nhất '+x.el.slice(8)+'/'+x.el.slice(5,7):''))}">${esc(x.w)} <small>sai ${x.n} lần</small></span>`).join(' ')}</div>`:''}
+      ${dangTxt(D)?`<div class="sub">Số lần sai theo dạng câu: <b>${esc(dangTxt(D))}</b></div>`:''}
       ${(()=>{const sen=ks.filter(k=>S[k].sen&&S[k].sen.x).sort((a,b)=>S[b].sen.d<S[a].sen.d?-1:1).slice(0,6);return sen.length?`<div class="sub">Câu em đặt với từ làm sai:${sen.map(k=>`<div style="margin-top:4px">${S[k].sen.p?'✓':'✗'} <b>${esc(name(k))}</b>: “${esc(S[k].sen.x)}” <small class="muted">${S[k].sen.d.slice(8)}/${S[k].sen.d.slice(5,7)}</small></div>`).join('')}</div>`:''})()}</div>`;
   }
   if(s){
@@ -1622,7 +1633,7 @@ function classMain(c){
         <div class="legend">${pfTot.length?pfTot.map(([k,v])=>`<span style="--c:${PFS[k][1]}"><i></i>${esc(PFS[k][0])} ${hmTxt(v)}</span>`).join(''):'<span>Chưa có giờ tự học trong tuần này.</span>'}</div>${gvWk>=60?`<div class="sub">＋ ${hmTxt(gvWk)} học cùng thầy/cô</div>`:''}<div class="sub">So với ${cmpN<7?(cmpN===1?'ngày đầu':cmpN+' ngày đầu')+' tuần trước':'tuần trước đó'}: <b class="${weekS>=prevS?'up':'down'}">${weekS>=prevS?'+':'−'}${hmTxt(Math.abs(weekS-prevS))}</b></div>
         <button type="button" class="lnk" id="ghB" aria-expanded="${GHO}">${GHO?'Thu gọn':'Xem các tuần trước và theo tháng'}</button>${GHO?`<div id="ghT" style="margin-top:12px;padding-top:16px;border-top:1px solid var(--line)">${GIOHOC.html(p,{nho:1})}</div>`:''}</div>
       <div class="card">${todoHTML(c,p,s,dk,tk)}</div>
-    </div>${srsCard(p)}${trCardHTML(c,p,t0)}`:`<div class="card" style="margin-bottom:14px"><b>Lớp chưa có học sinh.</b> <span class="muted">Tạo tài khoản ở mục Học sinh &amp; tài khoản phía dưới.</span></div>`}
+    </div>${srsCard(p)}${lopSai()}${trCardHTML(c,p,t0)}`:`<div class="card" style="margin-bottom:14px"><b>Lớp chưa có học sinh.</b> <span class="muted">Tạo tài khoản ở mục Học sinh &amp; tài khoản phía dưới.</span></div>`}
     <div class="card">
       <div class="bhd"><h2>Kế hoạch tuần ${days[0].getDate()}/${days[0].getMonth()+1} – ${days[6].getDate()}/${days[6].getMonth()+1}</h2>
         <div class="wnav"><button class="btn sm alt" data-wk="-1">←</button>${WK?'<button class="btn sm alt" data-wk="0">Tuần này</button>':''}<button class="btn sm alt" data-wk="1">→</button></div></div>
@@ -2004,7 +2015,7 @@ function pickSentences(have,onAdd){
 /* ---------- lấy câu ví dụ (kèm bản dịch) từ các bộ từ vựng ---------- */
 let VOCL=null;
 function loadVocl(){if(VOCL)return Promise.resolve(VOCL);if(window.__VOCL)return Promise.resolve(VOCL=window.__VOCL);
-  return new Promise(ok=>{const sc=document.createElement('script');sc.src=new URL('vocab-lists.js?v=20261222143421',window.HW_URL?new URL(window.HW_URL,location.href):location.href).href;
+  return new Promise(ok=>{const sc=document.createElement('script');sc.src=new URL('vocab-lists.js?v=20261222155410',window.HW_URL?new URL(window.HW_URL,location.href):location.href).href;
     sc.onload=()=>ok(VOCL=window.__VOCL||{});sc.onerror=()=>ok(VOCL={});document.head.appendChild(sc)})}
 async function exampleSources(){
   const out=[];
@@ -2086,7 +2097,7 @@ function classBanks(c,re){
     return `<div class="bkRow ${on?'on':''}"><label><input type="checkbox" data-pick="${k}" value="${esc(b.id)}" ${on?'checked':''}><span>${esc(b.title)} <small>· ${(b.items||[]).length} ${k==='v'?'từ':'câu'}${used?` · ${used} lớp khác cũng dùng`:''}</small>${(b.tags||[]).map(t=>`<span class="bkTag">${esc(t)}</span>`).join('')}</span></label><button class="btn sm alt" data-bed="${esc(b.id)}">Sửa</button></div>`};
   const draw=()=>{const keep=ov.querySelector('.edbox')?{vn:ov.querySelector('#kVn').value,tn:ov.querySelector('#kTn').value,te:ov.querySelector('#kTe').value,req:ov.querySelector('[name=kReq]:checked').value}:null;
     ov.innerHTML=`<div class="edbox wide"><h3>Bộ từ &amp; luyện dịch · ${esc(c.name)}</h3>
-    <div class="bkSec"><h4>📘 Bộ từ vựng</h4><p class="muted">Học sinh học bằng <b>thẻ lật</b> như phần từ vựng ở trang Unit, mỗi ngày mở thêm vài thẻ mới. Từ bấm <i>Chưa thuộc</i> vào lịch ôn; từ <i>Đã thuộc</i> được kiểm tra ngẫu nhiên ở ô Ôn từ, sai thì phải ôn lại.</p>
+    <div class="bkSec"><h4>📘 Bộ từ vựng</h4><p class="muted">Học sinh học bằng <b>thẻ lật</b> như phần từ vựng ở trang Unit, mỗi ngày mở thêm vài thẻ mới. Cuối lượt có bài kiểm tra: từ sai phải gõ lại từ và nghĩa; từ sai đến lần thứ hai thì đặt câu để AI chấm. Mọi từ đã học, kể cả từ bấm <i>Đã thuộc</i>, đều vào lịch ôn.</p>
       <div class="bkList">${bkIds('vocab').map(b=>row(b,'v')).join('')||'<p class="muted" style="margin:0">Chưa có bộ từ nào.</p>'}</div>
       <div class="bkSet"><button class="btn sm" data-bnew="vocab">＋ Tạo bộ từ</button><label>Mỗi ngày mở <input type="number" id="kVn" min="1" max="50" value="${keep?keep.vn:(c.vnew|0)||10}"> thẻ mới</label></div></div>
     <div class="bkSec"><h4>✍️ Luyện dịch câu</h4><p class="muted">Mỗi ngày học sinh dịch vài câu rút ngẫu nhiên từ các bộ đã chọn. AI chấm và so với câu mẫu; câu làm chưa tốt sẽ quay lại sau vài ngày.</p>
