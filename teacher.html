@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi">
-<head><script id="vchk">(function(){var V='20261222161624';window.__BUILD=V;
+<head><script id="vchk">(function(){var V='20261222162316';window.__BUILD=V;
 if(location.protocol==='file:')return;
 var K='vchk:'+location.pathname,top=window.top===window,last=Date.now(),shown=false;
 function get(){var u=new URL('version.json',location.href);u.searchParams.set('t',Date.now());
@@ -1583,11 +1583,14 @@ function classMain(c){
   const saiCua=S=>Object.keys(S||{}).map(k=>{const x=S[k],er=x.er||{},n=Math.max(Object.values(er).reduce((a,b)=>a+(b|0),0),x.lap|0);return {k,w:x.wd||k.slice(k.indexOf(':')+1),n,er,el:x.el||'',nho:x.b>=5}}).filter(x=>x.n>0);
   const dangTxt=er=>Object.entries(er).filter(x=>DANG[x[0]]).sort((a,b)=>b[1]-a[1]).map(([d,n])=>DANG[d]+' '+n).join(', ');
   /* mục Sửa lỗi sai ở Góc học (kit/homework/sua.js): p.sua["<bài>:<bài tập>:<câu>"] = {c, n, bad, last} */
-  function suaCard(p){const L=Object.entries(p.sua||{});if(!L.length)return '';const by={};let hn=0;
+  const LDN={tu:'không biết từ',cho:'không tìm ra chỗ có đáp án',bay:'bị bẫy',y:'hiểu sai ý câu',voi:'chọn vội',ra:'không nghe ra từ',kip:'không theo kịp bài nghe'};
+  function suaDN(p){const D=Object.entries(p.sua||{}).filter(x=>x[1].d);if(!D.length)return '';const c={},V=D.filter(x=>!x[1].ok);D.forEach(([,x])=>{if(x.ld)c[x.ld]=(c[x.ld]|0)+1});
+    return `<div class="sub">Câu đọc, nghe: đã sửa <b>${D.length}</b>, đúng khi sửa <b>${D.length-V.length}</b>${Object.keys(c).length?` · em tự nhận sai vì: <b>${Object.entries(c).sort((a,b)=>b[1]-a[1]).map(([k,n])=>esc(LDN[k]||k)+' '+n).join(', ')}</b>`:''}</div>${V.length?`<div class="sub">Vẫn sai, nên chữa trên lớp: ${V.slice(0,12).map(([k])=>{const [u,e,n]=k.split(':');return `<span class="hw">${esc(((LMETA[u]||{}).title||u).replace(/ · [^·]*$/,''))} <small>${/^read/.test(e)?'bài đọc':esc(e)} câu ${esc(n)}</small></span>`}).join(' ')}</div>`:''}`}
+  function suaCard(p){const L=Object.entries(p.sua||{}).filter(x=>!x[1].d);if(!L.length){const d=suaDN(p);return d?`<div class="card srsT"><div class="lbl">Sửa lỗi sai trong bài</div>${d}</div>`:''}const by={};let hn=0;
     for(const [k,x] of L){const u=k.slice(0,k.indexOf(':')),b=by[u]=by[u]||{n:0,ok:0,kh:0};b.n++;if(x.c>=2)b.ok++;else if((x.bad|0)>=2)b.kh++;if(x.last===tk)hn++}
     const s=Object.values(by).reduce((a,b)=>({n:a.n+b.n,ok:a.ok+b.ok,kh:a.kh+b.kh}),{n:0,ok:0,kh:0});
     return `<div class="card srsT"><div class="lbl">Sửa lỗi sai trong bài</div><div class="srsRow"><div><b>${s.n-s.ok}</b><span>câu đang sửa</span></div><div><b>${s.ok}</b><span>đã sửa xong</span></div><div><b class="${s.kh?'down':''}">${s.kh}</b><span>sửa lại vẫn sai từ 2 lần</span></div><div><b>${hn}</b><span>câu hôm nay</span></div></div>
-      ${Object.entries(by).sort((a,b)=>b[1].kh-a[1].kh||b[1].n-a[1].n).map(([u,b])=>`<div class="sub">${esc((LMETA[u]||{}).title||u)}: đang sửa <b>${b.n-b.ok}</b>, xong <b>${b.ok}</b>${b.kh?`, <b style="color:var(--late)">vẫn sai ${b.kh}</b> · nên chữa lại trên lớp`:''}</div>`).join('')}</div>`}
+      ${Object.entries(by).sort((a,b)=>b[1].kh-a[1].kh||b[1].n-a[1].n).map(([u,b])=>`<div class="sub">${esc((LMETA[u]||{}).title||u)}: đang sửa <b>${b.n-b.ok}</b>, xong <b>${b.ok}</b>${b.kh?`, <b style="color:var(--late)">vẫn sai ${b.kh}</b> · nên chữa lại trên lớp`:''}</div>`).join('')}${suaDN(p)}</div>`}
   function lopSai(){   // từ nhiều em trong lớp cùng sai (từ em nào đã nhớ lâu thì không tính em đó)
     if(st.length<2)return '';const G={};
     for(const x of st)for(const e of saiCua((PRG[x.id]||{}).srs)){if(e.nho)continue;const g=G[e.w.toLowerCase()]=G[e.w.toLowerCase()]||{w:e.w,n:0,em:[],er:{}};g.n+=e.n;if(!g.em.some(y=>y.id===x.id))g.em.push({id:x.id,name:x.name,n:e.n});for(const d in e.er)g.er[d]=(g.er[d]|0)+e.er[d]}
@@ -2021,7 +2024,7 @@ function pickSentences(have,onAdd){
 /* ---------- lấy câu ví dụ (kèm bản dịch) từ các bộ từ vựng ---------- */
 let VOCL=null;
 function loadVocl(){if(VOCL)return Promise.resolve(VOCL);if(window.__VOCL)return Promise.resolve(VOCL=window.__VOCL);
-  return new Promise(ok=>{const sc=document.createElement('script');sc.src=new URL('vocab-lists.js?v=20261222161624',window.HW_URL?new URL(window.HW_URL,location.href):location.href).href;
+  return new Promise(ok=>{const sc=document.createElement('script');sc.src=new URL('vocab-lists.js?v=20261222162316',window.HW_URL?new URL(window.HW_URL,location.href):location.href).href;
     sc.onload=()=>ok(VOCL=window.__VOCL||{});sc.onerror=()=>ok(VOCL={});document.head.appendChild(sc)})}
 async function exampleSources(){
   const out=[];
