@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi">
-<head><script id="vchk">(function(){var V='20261222155410';window.__BUILD=V;
+<head><script id="vchk">(function(){var V='20261222161624';window.__BUILD=V;
 if(location.protocol==='file:')return;
 var K='vchk:'+location.pathname,top=window.top===window,last=Date.now(),shown=false;
 function get(){var u=new URL('version.json',location.href);u.searchParams.set('t',Date.now());
@@ -1582,6 +1582,12 @@ function classMain(c){
   const DANG={gap:'điền vào câu',mean:'nhìn nghĩa chọn từ',listen:'nghe chép từ',hear:'nghe chọn nghĩa',type:'gõ lại từ'};
   const saiCua=S=>Object.keys(S||{}).map(k=>{const x=S[k],er=x.er||{},n=Math.max(Object.values(er).reduce((a,b)=>a+(b|0),0),x.lap|0);return {k,w:x.wd||k.slice(k.indexOf(':')+1),n,er,el:x.el||'',nho:x.b>=5}}).filter(x=>x.n>0);
   const dangTxt=er=>Object.entries(er).filter(x=>DANG[x[0]]).sort((a,b)=>b[1]-a[1]).map(([d,n])=>DANG[d]+' '+n).join(', ');
+  /* mục Sửa lỗi sai ở Góc học (kit/homework/sua.js): p.sua["<bài>:<bài tập>:<câu>"] = {c, n, bad, last} */
+  function suaCard(p){const L=Object.entries(p.sua||{});if(!L.length)return '';const by={};let hn=0;
+    for(const [k,x] of L){const u=k.slice(0,k.indexOf(':')),b=by[u]=by[u]||{n:0,ok:0,kh:0};b.n++;if(x.c>=2)b.ok++;else if((x.bad|0)>=2)b.kh++;if(x.last===tk)hn++}
+    const s=Object.values(by).reduce((a,b)=>({n:a.n+b.n,ok:a.ok+b.ok,kh:a.kh+b.kh}),{n:0,ok:0,kh:0});
+    return `<div class="card srsT"><div class="lbl">Sửa lỗi sai trong bài</div><div class="srsRow"><div><b>${s.n-s.ok}</b><span>câu đang sửa</span></div><div><b>${s.ok}</b><span>đã sửa xong</span></div><div><b class="${s.kh?'down':''}">${s.kh}</b><span>sửa lại vẫn sai từ 2 lần</span></div><div><b>${hn}</b><span>câu hôm nay</span></div></div>
+      ${Object.entries(by).sort((a,b)=>b[1].kh-a[1].kh||b[1].n-a[1].n).map(([u,b])=>`<div class="sub">${esc((LMETA[u]||{}).title||u)}: đang sửa <b>${b.n-b.ok}</b>, xong <b>${b.ok}</b>${b.kh?`, <b style="color:var(--late)">vẫn sai ${b.kh}</b> · nên chữa lại trên lớp`:''}</div>`).join('')}</div>`}
   function lopSai(){   // từ nhiều em trong lớp cùng sai (từ em nào đã nhớ lâu thì không tính em đó)
     if(st.length<2)return '';const G={};
     for(const x of st)for(const e of saiCua((PRG[x.id]||{}).srs)){if(e.nho)continue;const g=G[e.w.toLowerCase()]=G[e.w.toLowerCase()]||{w:e.w,n:0,em:[],er:{}};g.n+=e.n;if(!g.em.some(y=>y.id===x.id))g.em.push({id:x.id,name:x.name,n:e.n});for(const d in e.er)g.er[d]=(g.er[d]|0)+e.er[d]}
@@ -1633,7 +1639,7 @@ function classMain(c){
         <div class="legend">${pfTot.length?pfTot.map(([k,v])=>`<span style="--c:${PFS[k][1]}"><i></i>${esc(PFS[k][0])} ${hmTxt(v)}</span>`).join(''):'<span>Chưa có giờ tự học trong tuần này.</span>'}</div>${gvWk>=60?`<div class="sub">＋ ${hmTxt(gvWk)} học cùng thầy/cô</div>`:''}<div class="sub">So với ${cmpN<7?(cmpN===1?'ngày đầu':cmpN+' ngày đầu')+' tuần trước':'tuần trước đó'}: <b class="${weekS>=prevS?'up':'down'}">${weekS>=prevS?'+':'−'}${hmTxt(Math.abs(weekS-prevS))}</b></div>
         <button type="button" class="lnk" id="ghB" aria-expanded="${GHO}">${GHO?'Thu gọn':'Xem các tuần trước và theo tháng'}</button>${GHO?`<div id="ghT" style="margin-top:12px;padding-top:16px;border-top:1px solid var(--line)">${GIOHOC.html(p,{nho:1})}</div>`:''}</div>
       <div class="card">${todoHTML(c,p,s,dk,tk)}</div>
-    </div>${srsCard(p)}${lopSai()}${trCardHTML(c,p,t0)}`:`<div class="card" style="margin-bottom:14px"><b>Lớp chưa có học sinh.</b> <span class="muted">Tạo tài khoản ở mục Học sinh &amp; tài khoản phía dưới.</span></div>`}
+    </div>${srsCard(p)}${suaCard(p)}${lopSai()}${trCardHTML(c,p,t0)}`:`<div class="card" style="margin-bottom:14px"><b>Lớp chưa có học sinh.</b> <span class="muted">Tạo tài khoản ở mục Học sinh &amp; tài khoản phía dưới.</span></div>`}
     <div class="card">
       <div class="bhd"><h2>Kế hoạch tuần ${days[0].getDate()}/${days[0].getMonth()+1} – ${days[6].getDate()}/${days[6].getMonth()+1}</h2>
         <div class="wnav"><button class="btn sm alt" data-wk="-1">←</button>${WK?'<button class="btn sm alt" data-wk="0">Tuần này</button>':''}<button class="btn sm alt" data-wk="1">→</button></div></div>
@@ -2015,7 +2021,7 @@ function pickSentences(have,onAdd){
 /* ---------- lấy câu ví dụ (kèm bản dịch) từ các bộ từ vựng ---------- */
 let VOCL=null;
 function loadVocl(){if(VOCL)return Promise.resolve(VOCL);if(window.__VOCL)return Promise.resolve(VOCL=window.__VOCL);
-  return new Promise(ok=>{const sc=document.createElement('script');sc.src=new URL('vocab-lists.js?v=20261222155410',window.HW_URL?new URL(window.HW_URL,location.href):location.href).href;
+  return new Promise(ok=>{const sc=document.createElement('script');sc.src=new URL('vocab-lists.js?v=20261222161624',window.HW_URL?new URL(window.HW_URL,location.href):location.href).href;
     sc.onload=()=>ok(VOCL=window.__VOCL||{});sc.onerror=()=>ok(VOCL={});document.head.appendChild(sc)})}
 async function exampleSources(){
   const out=[];
