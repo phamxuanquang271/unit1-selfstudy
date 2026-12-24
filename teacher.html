@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi">
-<head><script id="vchk">(function(){var V='20261225025211';window.__BUILD=V;
+<head><script id="vchk">(function(){var V='20261225032418';window.__BUILD=V;
 if(location.protocol==='file:')return;
 var K='vchk:'+location.pathname,top=window.top===window,last=Date.now(),shown=false;
 function get(){var u=new URL('version.json',location.href);u.searchParams.set('t',Date.now());
@@ -733,8 +733,8 @@ window.PET = (function () {
     const t0 = new Date(); t0.setHours(0, 0, 0, 0);
     const tk = dk(t0), log = P.srsLog || {};
     const sec = k => daySec(P, k) + (k === tk ? (extraSec || 0) : 0);
-    const bowls = k => [sec(k) >= 15 * 60, sec(k) >= goal * 60, !!(log[k] && log[k].n)];
-    const cared = k => sec(k) >= 15 * 60 || !!(log[k] && log[k].n);
+    const bowls = k => [sec(k) >= 15 * 60, sec(k) >= goal * 60, !!(log[k] && log[k].n && !log[k].dd)];
+    const cared = k => sec(k) >= 15 * 60 || !!(log[k] && log[k].n && !log[k].dd);   // dd: mới ôn dở vài từ (kit/srs.js)
     const today = bowls(tk), fed = today.filter(Boolean).length;
     let days = 0, last = null;
     if (pet) {
@@ -2158,7 +2158,7 @@ function pickSentences(have,onAdd){
 /* ---------- lấy câu ví dụ (kèm bản dịch) từ các bộ từ vựng ---------- */
 let VOCL=null;
 function loadVocl(){if(VOCL)return Promise.resolve(VOCL);if(window.__VOCL)return Promise.resolve(VOCL=window.__VOCL);
-  return new Promise(ok=>{const sc=document.createElement('script');sc.src=new URL('vocab-lists.js?v=20261225025211',window.HW_URL?new URL(window.HW_URL,location.href):location.href).href;
+  return new Promise(ok=>{const sc=document.createElement('script');sc.src=new URL('vocab-lists.js?v=20261225032418',window.HW_URL?new URL(window.HW_URL,location.href):location.href).href;
     sc.onload=()=>ok(VOCL=window.__VOCL||{});sc.onerror=()=>ok(VOCL={});document.head.appendChild(sc)})}
 async function exampleSources(){
   const out=[];
