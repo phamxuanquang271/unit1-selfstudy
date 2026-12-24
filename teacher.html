@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi">
-<head><script id="vchk">(function(){var V='20261224154706';window.__BUILD=V;
+<head><script id="vchk">(function(){var V='20261225021825';window.__BUILD=V;
 if(location.protocol==='file:')return;
 var K='vchk:'+location.pathname,top=window.top===window,last=Date.now(),shown=false;
 function get(){var u=new URL('version.json',location.href);u.searchParams.set('t',Date.now());
@@ -1160,10 +1160,15 @@ function counts(data,les){const j=pj(data)||{},f=pj(j[les+':first'])||j.first||{
   for(const k in j)if(k.startsWith(les+':')){const x=pj(j[k]);if(x&&x.done&&typeof x.done==='object')ex[k.slice(les.length+1)]=Math.max(ex[k.slice(les.length+1)]|0,Object.keys(x.done).length)}
   return {ex,all:K.length}}
 const key=a=>a.id+(a.plan?'@'+a.plan.v:'');
+/* ---------- thầy/cô tick xong cho từng em: hw_review/<uid>.tq.x (giáo viên ghi, em đọc) ----------
+   {'<id>': cả bài, '<key>#<ngày>': một phần, 'w:<ngày>' / 't:<ngày>': thẻ từ / câu dịch của ngày đó} = mốc giờ tick; 0 = đã bỏ tick.
+   mine() = việc đó nhìn từ phía một em; gọi lại nhiều lần vẫn đúng. */
+function mine(a,q){const X=(q||{}).x||{},pk=key(a)+'#',p={};for(const k in X)if(X[k]&&k.startsWith(pk))p[k.slice(pk.length)]=1;return {...a,xn:{all:!!X[a.id],p}}}
+const con=(D,q,k)=>D.filter(d=>!((q||{}).x||{})[k+':'+d]);   // các ngày còn phải bù, bỏ ngày thầy/cô đã tick
 /* trạng thái từng phần. c = counts(), pl = hw_progress.pl, upd = ngày bài được lưu lần cuối (dùng khi chưa ghi ngày xong) */
-function parts(a,c,pl,today,upd){const C=c||{ex:{},all:0},S=(pl||{})[key(a)]||{},P=a.plan.p,known=new Set(P.flatMap(x=>x.ex||[]));let cum=0;
+function parts(a,c,pl,today,upd){const C=c||{ex:{},all:0},S=(pl||{})[key(a)]||{},P=a.plan.p,xn=a.xn||{p:{}},known=new Set(P.flatMap(x=>x.ex||[]));let cum=0;
   return P.map((x,i)=>{let n;if(x.ex)n=x.ex.reduce((t,e)=>t+(e==='@doc'?Math.max(0,C.all-Object.entries(C.ex).reduce((s,[k,v])=>s+(known.has(k)?v:0),0)):C.ex[e]|0),0);else{n=C.all-cum;cum+=x.n}
-    n=Math.max(0,Math.min(x.n,n));const st=S[x.d],done=!!st||n>=x.n,dn=done?st||upd||'':'';return {i,d:x.d,tot:x.n,n:done?x.n:n,done,late:!done&&x.d<today,bu:done&&dn>x.d&&dn!=='x'?dn:'',day:dn,lb:x.lb,ex:x.ex,st:!!st}})}
+    n=Math.max(0,Math.min(x.n,n));const st=S[x.d],du=!!st||n>=x.n,gv=!du&&!!(xn.all||xn.p[x.d]),done=du||gv,dn=du?st||upd||'':'';return {i,d:x.d,tot:x.n,n:du?x.n:n,done,gv,late:!done&&x.d<today,bu:done&&dn>x.d&&dn!=='x'?dn:'',day:dn,lb:x.lb,ex:x.ex,st:!!st}})}
 /* địa chỉ mở đúng phần đó */
 const url=(a,x)=>{if(!a.plan.bt||!x.ex)return a.url;const u=String(a.url||'').replace(/([?&])bt=[^&]*/,'$1').replace(/[?&]$/,'');return u+(u.includes('?')?'&':'?')+'bt='+x.ex.join('.')};
 /* ---------- làm bù việc hằng ngày: thẻ từ, câu dịch của từng ngày đã qua ----------
@@ -1175,7 +1180,7 @@ function days(assign,today){const T=(assign||[]).filter(a=>a.kind!=='ext'&&!a.ex
 function owedW(P,ids,q,fresh,D){let F=fresh;return D.map(d=>{let got=0,made=0,part=0,at='';for(const id of ids){const b=(P.bk||{})[id]||{},m=b.m||{},k=b.k||{};for(const x in b.d||{}){if(m[x]===d){if(k[x]){made++;if(k[x]>at)at=k[x]}else part++}else if(b.d[x]===d&&!m[x])got++}}
     const base=Math.max(0,q-got),more=Math.min(Math.max(0,base-made-part),F);F-=more;const tot=made+part+more;return {d,n:made,tot,part,more,done:tot>0&&made>=tot,at}}).filter(x=>x.tot)}
 function owedT(P,n,D){return D.map(d=>{const L=(P.trLog||{})[d]||{},M=(P.trM||{})[d]||{},base=Math.max(0,n-Math.max(0,(L.n|0)-(L.b|0))),k=Math.min(base,M.n|0);return {d,n:k,tot:base,done:base>0&&k>=base,at:M.at||''}}).filter(x=>x.tot)}
-return {days,owedW,owedT,make,items,counts,parts,key,url,iso,TEST,WHOLE}})();
+return {mine,con,days,owedW,owedT,make,items,counts,parts,key,url,iso,TEST,WHOLE}})();
 
 /* THỜI GIAN HỌC theo tuần / tháng, dùng chung cho trang giáo viên (teacher-hw.js) và Góc học (homework.html).
    Nguồn: hw_progress.data.time[ngày] = {site: em tự vào trang học, gv: học cùng thầy/cô} (giây); giờ ở trang khác không tính ở đây, giữ 400 ngày (kit/hwtime.js).
@@ -1245,9 +1250,9 @@ return {html,bind,set:m=>{V={m,o:0}}}})();
      bài trên trang lớp {id, lesson, kind:'unit'|'reading', title, url, total, due, min, note}
      việc ở trang khác  {id, kind:'ext', pf:'ln'|'im'|'wg'|'doc'|'other', title, url, due, min, note}
    hw_board/<uid>   = học sinh {name, cls:<MÃ>, done, …}
-   hw_review/<uid>  = {user, pw, name, goal} (giáo viên ghi; học sinh đọc được của mình)
+   hw_review/<uid>  = {user, pw, name, goal, tq: việc thầy/cô tick xong cho em, xem chia.js} (giáo viên ghi; học sinh đọc được của mình)
    hw_progress/<uid>.data = JSON {done, own, time:{ngày:{nền tảng:giây}}, timed, timer} (học sinh ghi)
-   Tiến độ bài trên trang lớp: <bài>_board/<uid>.answered so với tổng số câu (xong = 100%). */
+   Tiến độ bài trên trang lớp: <bài>_board/<uid>.answered so với tổng số câu (xong = 100% số câu; số phút mỗi ngày của bài trên trang lớp chỉ để tham khảo). */
 const HW_URL=new URL(window.HW_URL||'../homework/',location.href).href;
 const LTOTAL=l=>l.kind==='test'?l.total:l.kind==='unit'
   ?(l.sections||[]).filter(s=>!s.link).flatMap(s=>s.ex||[]).filter(e=>GRADED(e.type)).reduce((a,e)=>a+KEYS(e).length,0)+(l.sections||[]).filter(s=>s.link).reduce((a,s)=>a+(s.total|0),0)
@@ -1367,7 +1372,8 @@ const studentsOf=code=>HWS.filter(s=>s.cls===code).sort((a,b)=>String(a.name).lo
 /* trạng thái một việc với một học sinh */
 /* việc 'làm trong N ngày, mỗi ngày tối thiểu X phút': giờ theo ngày của em */
 function dayAdd(k,n){const d=new Date(k+'T00:00:00');d.setDate(d.getDate()+n);return isoDay(d)}
-function dlOf(a,s){if(a.plan||!(a.days>0&&a.daily>0&&a.start)||!s)return null;const p=PRG[s.id]||{},t=isoDay(day0()),need=a.daily*60;
+const my=(a,s)=>s?CHIA.mine(a,(ACC[s.id]||{}).tq):a;   // việc nhìn từ phía một em, kèm việc thầy/cô đã tick
+function dlOf(a,s){a=my(a,s);if(a.plan||!(a.days>0&&a.daily>0&&a.start)||!s)return null;const p=PRG[s.id]||{},t=isoDay(day0()),need=a.daily*60;
   const sec=k=>a.kind==='ext'?(((p.tday||{})[a.id]||{})[k]|0):((((p.lday||{})[a.lesson]||{})[k])|0);
   const days=[...Array(a.days)].map((_,i)=>{const k=dayAdd(a.start,i),x=sec(k);return {k,s:x,ok:x>=need,past:k<t,today:k===t}});
   return {days,need,met:days.filter(x=>x.ok).length,miss:days.filter(x=>x.past&&!x.ok).length,all:days.every(x=>x.ok)}}
@@ -1386,10 +1392,10 @@ document.head.insertAdjacentHTML('beforeend',`<style>.bmode{display:flex;gap:4px
 .blist{max-height:290px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:4px 12px 10px;margin:0 0 6px}.blist[hidden],.bsum[hidden]{display:none}.edbox .blist label,.edbox .bto label{flex-direction:row;color:var(--ink)}.edbox .blist label{display:flex;gap:9px;align-items:flex-start;margin:0;padding:6px 0;font-weight:500;font-size:14.5px;line-height:1.4;cursor:pointer}.edbox .blist .bsec{position:sticky;top:-4px;background:#fff;border-bottom:1px solid var(--line);padding-top:10px}.edbox .blist .bex{padding-left:22px}.edbox .blist input,.edbox .bto input{width:18px;height:18px;min-height:0;flex:none;margin:1px 0 0}.blist small{color:var(--muted)}.blist em{display:block;font-style:normal;font-size:13px;color:#1f5c4f}.blist em:empty{display:none}.bsum{margin:0 0 12px;font-weight:600}.bto{border:0;padding:0;margin:0 0 12px}.bto legend{font-weight:600;padding:0;margin-bottom:4px}.gstats{align-items:start}@media(min-width:1001px){.gstats{grid-template-columns:minmax(0,.9fr) minmax(0,1.2fr) minmax(0,1.5fr)}}a.btn{text-decoration:none}.tdo{list-style:none;margin:6px 0 0;padding:0}.tdo li{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:9px;align-items:start;padding:5px 0;font-size:14px;line-height:1.35}.tdo .h{display:block;font-size:12px;font-weight:700;color:#6f695e;padding:9px 0 1px}.tdo .h.late,.tdo .late em{color:var(--late)}.tdo i{width:16px;height:16px;border:1.5px solid #cfc6b5;border-radius:5px;font:700 11px/14px system-ui,sans-serif;text-align:center;color:#fff;margin-top:1px}.tdo .late i{border-color:var(--late)}.tdo .ok i{background:var(--ok);border-color:var(--ok)}.tdo .ok button,.tdo .ok span{color:#6f695e}.tdo button{border:0;background:none;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;overflow-wrap:anywhere}.tdo .two em{grid-column:2;padding:0}.tdo .two{row-gap:1px}.tdo small{display:block;font-size:12.5px;color:#6f695e}.tdo button:hover{text-decoration:underline}.tdo em{font-style:normal;font-size:12.5px;color:#6f695e;white-space:nowrap;padding-top:1px}.tk small{display:block;font-weight:500}.gstats .chart{position:relative;height:130px}.gstats .col em{line-height:15px;white-space:nowrap}.gstats .col small{line-height:17px}.aim{top:19px;bottom:21px}.aim{position:absolute;left:0;right:0;pointer-events:none}.aim::before{content:"";position:absolute;left:0;right:0;bottom:var(--g);border-top:2px dashed #22201b;opacity:.65}.aimL{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:12.5px;color:#6f695e;margin-top:8px}.aimL i{width:18px;border-top:2px dashed #22201b;opacity:.65}.aimL b{color:#22201b}</style>`);
 /* ===== bài chia đều theo ngày (chia.js) ===== */
 const XCNT={},XUPD={},CFN={keys:KEYS,graded:GRADED};
-const planOf=(a,s)=>CHIA.parts(a,(XCNT[a.lesson]||{})[s.id],(PRG[s.id]||{}).pl,isoDay(day0()),(XUPD[a.lesson]||{})[s.id]);
+const planOf=(a,s)=>CHIA.parts(my(a,s),(XCNT[a.lesson]||{})[s.id],(PRG[s.id]||{}).pl,isoDay(day0()),(XUPD[a.lesson]||{})[s.id]);
 const dm2=k=>{const d=pDay(k);return `${d.getDate()}/${d.getMonth()+1}`};
 /* việc không chia, xong sau hạn: ngày làm bù */
-function buOf(a,s){const p=PRG[s.id]||{};if(!a.due||a.days>0||a.plan)return '';if(a.kind==='ext'){const d=(p.done||{})[a.id],k=d&&d.at?isoDay(new Date(d.at)):'';return k>a.due?k:''}const k=((p.pl||{})[a.id]||{})[a.due];return k&&k!=='x'&&k>a.due?k:''}
+function buOf(a,s){a=my(a,s);const p=PRG[s.id]||{};if(!a.due||a.days>0||a.plan)return '';if(a.kind==='ext'){const d=(p.done||{})[a.id],k=d&&d.at?isoDay(new Date(d.at)):'';return k>a.due?k:''}const k=((p.pl||{})[a.id]||{})[a.due];return k&&k!=='x'&&k>a.due?k:''}
 /* khung chọn trong hộp giao việc */
 /* 'làm trong nhiều ngày': chọn ngày đầu và ngày cuối, số ngày tự tính (tính cả hai đầu; 0 = thiếu ngày, âm = ngày cuối trước ngày đầu) */
 const soNgay=(x,y)=>{if(!x||!y)return 0;const n=Math.round((Date.parse(y)-Date.parse(x))/864e5);return n<0?n:n+1};
@@ -1483,10 +1489,11 @@ function editAssign(c,a,re,dayK){
 }
 function stOf(a,s){
   if(!s)return {k:'no',t:'–'};if(!forMe(a,s))return {k:'na',t:'Không giao em này'};
-  const p=PRG[s.id]||{},late=a.due&&a.due<isoDay(day0());
+  a=my(a,s);const p=PRG[s.id]||{},late=a.due&&a.due<isoDay(day0());
+  if(a.xn.all)return {k:'ok',t:'✓ Xong',done:true,gv:1};
   if(a.plan){const L=planOf(a,s),n=L.filter(x=>x.done).length,k=L.filter(x=>x.late).length;if(n===L.length)return {k:'ok',t:'✓ Xong',done:true};return k?{k:'late',t:`Trễ ${k} phần · ${n}/${L.length}`}:{k:n?'do':'no',t:`${n}/${L.length} phần`}}
-  const dl=dlOf(a,s);if(dl){const n=pfOfA(a)==='site'?Math.min((LPROG[a.lesson]||{})[s.id]|0,a.total|0):0,qs=pfOfA(a)!=='site'||!a.total||(a.ex?exSum(a,s.id):n)>=a.total;
-    if(dl.all&&qs)return {k:'ok',t:'✓ Xong',done:true};
+  const dl=pfOfA(a)!=='site'&&dlOf(a,s);if(dl){   // bài trên trang lớp chỉ xét số câu
+    if(dl.all)return {k:'ok',t:'✓ Xong',done:true};
     if(dl.miss)return {k:'late',t:`Thiếu ${dl.miss} ngày`};
     return {k:dl.met?'do':'no',t:`${dl.met}/${dl.days.length} ngày`}}
   if(pfOfA(a)==='site'){const n=Math.min(a.ex?exSum(a,s.id):(LPROG[a.lesson]||{})[s.id]|0,a.total|0);
@@ -1497,6 +1504,12 @@ function stOf(a,s){
   if(p.timer&&p.timer.id===a.id)return {k:'do',t:`Đang làm ${mins(runS(p))}′`};
   return late?{k:'late',t:'Trễ'}:{k:'no',t:'Chưa'};
 }
+/* ===== thầy/cô bấm ô vuông để tick / bỏ tick cho em (hw_review/<uid>.tq, cách lưu ở chia.js) ===== */
+document.head.insertAdjacentHTML('beforeend',`<style>.tdo button.tkb{position:relative;width:18px;height:18px;border:1.5px solid #a79d8a;border-radius:5px;background:#fff;font:700 12px/15px system-ui,sans-serif;text-align:center;color:#fff}.tdo button.tkb::after{content:"";position:absolute;inset:-7px -8px}.tdo button.tkb:hover{background:var(--slate-bg);border-color:var(--ok);text-decoration:none}.tdo .late button.tkb{border-color:var(--late)}.tdo .ok button.tkb{background:var(--ok);border-color:var(--ok);color:#fff}.tdo button.tkb:disabled{opacity:.5}</style>`);
+const TX=s=>((ACC[s.id]||{}).tq||{}).x||{};
+async function tickHo(s,b){const k=b.dataset.tick,v=b.getAttribute('aria-checked')==='true'?0:Date.now();b.disabled=true;
+  try{await F.setDoc(D('hw_review',s.id),{tq:{x:{[k]:v}}},{merge:true});(ACC[s.id]=ACC[s.id]||{}).tq={x:{...TX(s),[k]:v}}}catch(e){b.disabled=false;alert('Chưa lưu được: '+(e.code||e.message));return}
+  const y=scrollY;drawHW();scrollTo(0,y);const n=[...document.querySelectorAll('[data-tick]')].find(z=>z.dataset.tick===k);if(n)n.focus({preventScroll:true})}
 /* ===== việc của em trong tuần (ô bên phải): bài thầy/cô giao + thẻ từ, câu dịch hằng ngày, cùng cách tính với danh sách ở Góc học ===== */
 const KN={};   // từ em đã thuộc sẵn ở trang bài ('<bài>|<uid>' → [mã]); đọc khi mở lớp, để số thẻ khớp với Góc học
 async function knLoad(c,s){const L=autoLes(c).filter(l=>!((l.id+'|'+s.id) in KN));if(!L.length)return;L.forEach(l=>KN[l.id+'|'+s.id]=null);
@@ -1506,26 +1519,28 @@ function deckDay(c,p,s,tk){const les=autoLes(c);if(!les.length)return null;if(le
   let seen=0,open=0,fresh=0,n=0,left=false;const ids=[],q=Math.max(1,Math.min(50,(c.vnew|0)||10));const one=(id,N,kn)=>{const b=(p.bk||{})[id]||{},d=b.d||{},k=b.k||{},x=b.x||{},no=b.no||{},m=b.m||{},K=new Set(kn.filter(i=>!no[i]));
     ids.push(id);seen+=Object.keys(d).filter(i=>d[i]===tk&&!m[i]).length;n+=Object.keys(k).filter(i=>k[i]===tk&&!m[i]).length;open+=Object.keys(d).filter(i=>!k[i]&&!m[i]&&!K.has(i)&&x[i]!==tk).length;const all=new Set([...Object.keys(d),...K]).size;fresh+=Math.max(0,N-all);return new Set([...Object.keys(k),...K]).size<N};
   les.forEach(l=>{if(one('U:'+l.id,l.auto.v,KN[l.id+'|'+s.id]))left=true});(c.vsets||[]).filter(bkOf).forEach(id=>one(id,(bkOf(id).items||[]).length,[]));
-  const ow=CHIA.owedW(p,ids,q,fresh,CHIA.days(c.assign.filter(a=>forMe(a,s)),tk));if(!left&&!n)return ow.length?{ow}:null;const todo=open+Math.min(Math.max(0,q-seen),fresh),tot=todo+n;return tot||ow.length?{n,tot,done:!todo,ow}:null}
+  const ow=CHIA.owedW(p,ids,q,fresh,CHIA.con(CHIA.days(c.assign.filter(a=>forMe(a,s)),tk),(ACC[s.id]||{}).tq,'w'));if(!left&&!n)return ow.length?{ow}:null;const todo=open+Math.min(Math.max(0,q-seen),fresh),tot=todo+n;return tot||ow.length?{n,tot,done:!todo,ow}:null}
 function trDay(c,p,tk,s){const T=c.tr||{};if(T.req===false)return null;const own=(c.tsets||[]).filter(bkOf).length,A=autoLes(c).filter(l=>l.auto.t),N=A.reduce((a,l)=>a+l.auto.t,0),D0=A.reduce((a,l)=>a+Math.min(l.auto.t,Object.keys(((p.tr||{}).it)||{}).filter(k=>k.startsWith('R:'+l.id+':')).length),0);
-  const d=(p.tr||{}).d,q=d&&d.k===tk?(d.q||[]).filter(x=>!x.a&&!x.b):[],n=q.filter(x=>(x.key+'|'+x.dir) in (d.r||{})).length;if(!(T.req&&own)&&D0>=N&&!n)return null;const tot=q.length||Math.min((T.n|0)||5,own?99:Math.max(1,N-D0));return {n,tot,done:n>=tot,ow:CHIA.owedT(p,Math.min((T.n|0)||5,own?99:N),CHIA.days(c.assign.filter(a=>forMe(a,s)),tk))}}
+  const d=(p.tr||{}).d,q=d&&d.k===tk?(d.q||[]).filter(x=>!x.a&&!x.b):[],n=q.filter(x=>(x.key+'|'+x.dir) in (d.r||{})).length;if(!(T.req&&own)&&D0>=N&&!n)return null;const tot=q.length||Math.min((T.n|0)||5,own?99:Math.max(1,N-D0));return {n,tot,done:n>=tot,ow:CHIA.owedT(p,Math.min((T.n|0)||5,own?99:N),CHIA.con(CHIA.days(c.assign.filter(a=>forMe(a,s)),tk),(ACC[s.id]||{}).tq,'t'))}}
 function todoHTML(c,p,s,dk,tk){
-  const L=[],now=!WK,nm=d=>{const x=pDay(d);return `${DSHORT[x.getDay()]} ${x.getDate()}/${x.getMonth()+1}`};
+  const L=[],now=!WK,tq=TX(s),T0=+pDay(dk[0]),nm=d=>{const x=pDay(d);return `${DSHORT[x.getDay()]} ${x.getDate()}/${x.getMonth()+1}`};
   if(now){const a=deckDay(c,p,s,tk),b=trDay(c,p,tk,s);
-    for(const [z,t,u] of [[a,'Học từ ngày','thẻ'],[b,'Dịch câu ngày','câu']])((z&&z.ow)||[]).forEach(x=>L.push({g:x.done?3:0,t:`${t} ${dm2(x.d)}`,r:x.done?`đã làm bù ${dm2(x.at)}`:`${x.n}/${x.tot} ${u}`,done:x.done,late:!x.done,bu:x.done,due:tk,ord:x.d}));
-    if(a&&(a.wait||a.tot))L.push({g:a.wait?1:a.done?4:1,t:'Học thẻ từ hôm nay',r:a.wait?'…':`${a.n}/${a.tot} thẻ`,done:a.done,daily:1});
-    if(b)L.push({g:b.done?4:1,t:'Luyện dịch câu hôm nay',r:`${b.n}/${b.tot} câu`,done:b.done,daily:1})}
-  let later=0;for(const a of c.assign){if(!forMe(a,s))continue;
-    if(a.plan){for(const y of planOf(a,s)){const w=y.d>=dk[0]&&y.d<=dk[6],mk=y.bu&&y.bu>=dk[0]&&y.bu<=dk[6];if(!(w||(now&&(y.late||mk)))){if(now&&!y.done)later++;continue}
-        L.push({g:y.done?(y.bu?3:4):y.late?0:now&&y.d===tk?1:2,t:a.title,sub:y.lb,r:y.done?(y.bu?`đã làm bù ${dm2(y.bu)}`:''):`${y.n}/${y.tot} câu`,bu:!!y.bu,due:y.d,done:y.done,late:y.late,a})}continue}
+    for(const [z,t,u] of [[a,'Học từ ngày','thẻ'],[b,'Dịch câu ngày','câu']])((z&&z.ow)||[]).forEach(x=>L.push({g:x.done?3:0,t:`${t} ${dm2(x.d)}`,r:x.done?`đã làm bù ${dm2(x.at)}`:`${x.n}/${x.tot} ${u}`,done:x.done,late:!x.done,bu:x.done,due:tk,ord:x.d,key:(u==='thẻ'?'w:':'t:')+x.d}));
+    for(const k of Object.keys(tq).filter(k=>tq[k]&&/^[wt]:/.test(k)&&k.slice(2)<tk&&k.slice(2)>=dayAdd(tk,-7)))L.push({g:4,t:`${k[0]==='w'?'Học từ ngày':'Dịch câu ngày'} ${dm2(k.slice(2))}`,r:'',done:true,due:tk,ord:k.slice(2),key:k,gv:1});
+    for(const [z,k] of [[a,'w:'+tk],[b,'t:'+tk]])if(z&&!z.done&&!z.wait&&tq[k])z.done=z.gv=1;
+    if(a&&(a.wait||a.tot))L.push({g:a.wait?1:a.done?4:1,t:'Học thẻ từ hôm nay',r:a.wait?'…':a.gv?'':`${a.n}/${a.tot} thẻ`,done:a.done,daily:1,key:a.wait?'':'w:'+tk,gv:a.gv});
+    if(b)L.push({g:b.done?4:1,t:'Luyện dịch câu hôm nay',r:b.gv?'':`${b.n}/${b.tot} câu`,done:b.done,daily:1,key:'t:'+tk,gv:b.gv})}
+  let later=0;for(const a0 of c.assign){if(!forMe(a0,s))continue;const a=my(a0,s);
+    if(a.plan){for(const y of planOf(a,s)){const w=y.d>=dk[0]&&y.d<=dk[6],mk=y.bu&&y.bu>=dk[0]&&y.bu<=dk[6];const tkey=CHIA.key(a)+'#'+y.d,tm=y.gv?tq[a.id]||tq[tkey]:0;if(!(w||(now&&(y.late||mk||tm>=T0)))){if(now&&!y.done)later++;continue}
+        L.push({g:y.done?(y.bu?3:4):y.late?0:now&&y.d===tk?1:2,t:a.title,sub:y.lb,r:y.done?(y.bu?`đã làm bù ${dm2(y.bu)}`:''):`${y.n}/${y.tot} câu`,bu:!!y.bu,due:y.d,key:y.gv&&tq[a.id]?a.id:tkey,gv:y.gv,done:y.done,late:y.late,a})}continue}
     const bu=buOf(a,s),x=stOf(a,s),inW=a.due&&a.due>=dk[0]&&a.due<=dk[6],run=a.days>0&&a.start&&a.start<=dk[6]&&a.due>=dk[0];
-    if(!(inW||run||(now&&bu>=dk[0])||(now&&!x.done&&a.due&&a.due<tk))){if(now&&!x.done)later++;continue}
-    const late=!x.done&&x.k==='late';L.push({g:x.done?(bu?3:4):late?0:now&&a.due===tk?1:2,t:a.title,bu:!!bu,r:x.done?(bu?`đã làm bù ${dm2(bu)}`:''):x.t.replace(/^Trễ( · )?/,'')||'',due:a.due,done:x.done,late,a})}
+    if(!(inW||run||(now&&(bu>=dk[0]||tq[a.id]>=T0))||(now&&!x.done&&a.due&&a.due<tk))){if(now&&!x.done)later++;continue}
+    const late=!x.done&&x.k==='late';L.push({key:a.kind==='test'?'':a.id,gv:x.gv,g:x.done?(bu?3:4):late?0:now&&a.due===tk?1:2,t:a.title,bu:!!bu,r:x.done?(bu?`đã làm bù ${dm2(bu)}`:''):x.t.replace(/^Trễ( · )?/,'')||'',due:a.due,done:x.done,late,a})}
   L.sort((x,y)=>x.g-y.g||String(x.ord||x.due||'').localeCompare(String(y.ord||y.due||'')));
-  const H=[now?'Quá hạn':'Chưa xong khi hết hạn','Hôm nay',now?'Còn trong tuần':'Trong tuần','Đã làm bù','Đã xong'],n=L.filter(x=>x.done).length,MAX=18;let g=-1;
+  const H=[now?'Quá hạn':'Chưa xong khi hết hạn','Hôm nay',now?'Còn trong tuần':'Trong tuần','Đã làm bù','Đã xong'],n=L.filter(x=>x.done).length,MAX=40;let g=-1;
   return `<div class="lbl">Việc của em${now?'':' · tuần đang xem'}</div><div class="big">${n}<small>/ ${L.length} xong</small></div>
     ${L.length?`<ul class="tdo">${L.slice(0,MAX).map(x=>{const h=x.g!==g?`<li class="h ${x.g===0?'late':''}">${H[g=x.g]}</li>`:'',site=x.a&&pfOfA(x.a)==='site';
-      return h+`<li class="${x.sub?'two ':''}${x.done?'ok':x.late?'late':''}"><i aria-hidden="true">${x.done?'✓':''}</i>${x.a?`<button type="button" ${site?`data-work="${esc(x.a.lesson)}" title="Xem bài làm"`:`data-edit="${esc(x.a.id)}" title="Xem việc này"`}>${esc(x.t)}${x.sub?`<small>${esc(x.sub)}</small>`:''}</button>`:`<span>${x.t}</span>`}<em class="${x.bu?'bu':''}">${[x.r,!x.done&&x.due&&x.due!==tk?nm(x.due):''].filter(Boolean).map(esc).join(' · ')}</em></li>`}).join('')}</ul>${L.length>MAX?`<div class="sub">và ${L.length-MAX} việc nữa ở Kế hoạch tuần</div>`:''}`:`<div class="sub">${now?'Tuần này em chưa có việc nào.':'Không có việc nào trong tuần này.'}</div>`}
+      return h+`<li class="${x.sub?'two ':''}${x.done?'ok':x.late?'late':''}">${x.key&&(!x.done||x.gv)?`<button type="button" class="tkb" role="checkbox" aria-checked="${!!x.done}" data-tick="${esc(x.key)}" aria-label="Tick xong: ${esc(x.t)}" title="${x.done?'Bấm để bỏ tick':'Bấm để tick xong cho em'}">${x.done?'✓':''}</button>`:`<i ${x.done?'title="Em đã làm đủ, hệ thống tự tick"':''} aria-hidden="true">${x.done?'✓':''}</i>`}${x.a?`<button type="button" ${site?`data-work="${esc(x.a.lesson)}" title="Xem bài làm"`:`data-edit="${esc(x.a.id)}" title="Xem việc này"`}>${esc(x.t)}${x.sub?`<small>${esc(x.sub)}</small>`:''}</button>`:`<span>${x.t}</span>`}<em class="${x.bu?'bu':''}">${[x.r,!x.done&&x.due&&x.due!==tk?nm(x.due):''].filter(Boolean).map(esc).join(' · ')}</em></li>`}).join('')}</ul>${L.length>MAX?`<div class="sub">và ${L.length-MAX} việc nữa ở Kế hoạch tuần</div>`:''}`:`<div class="sub">${now?'Tuần này em chưa có việc nào.':'Không có việc nào trong tuần này.'}</div>`}
     ${later?`<div class="sub">${later} việc khác hạn sau hoặc không có hạn</div>`:''}`}
 function sideInfo(c){
   const st=studentsOf(c.code),k=isoDay(day0());
@@ -1571,7 +1586,7 @@ function classMain(c){
   const sesOf=id=>{const l=(p.ses||[]).filter(x=>x.id===id);return {sec:l.reduce((a,x)=>a+(x.sec|0),0),over:l.some(x=>x.over)}};
   const tkCard=(a,dayK)=>{const pf=pfOfA(a);let x=stOf(a,s);
     let pn=null;if(a.plan&&dayK){pn=s?planOf(a,s).find(z=>z.d===dayK):a.plan.p.find(z=>z.d===dayK);if(pn&&s)x={k:pn.done?'ok':pn.late?'late':pn.n?'do':'no',t:pn.done?(pn.bu?`✓ Làm bù ${dm2(pn.bu)}`:'✓ Xong'):pn.late?`Trễ · ${pn.n}/${pn.tot}`:`${pn.n}/${pn.tot} câu`,done:pn.done}}
-    const dl=dlOf(a,s);if(dl&&dayK){const y=dl.days.find(z=>z.k===dayK),i=dl.days.indexOf(y);if(y)x={k:y.ok?'ok':y.past?'late':y.today&&y.s?'do':'no',t:`N${i+1}/${dl.days.length} · ${Math.floor(y.s/60)}/${a.daily}′`,done:x.done}}
+    const dl=dlOf(a,s);if(dl&&dayK){const y=dl.days.find(z=>z.k===dayK),i=dl.days.indexOf(y);if(y&&!(x.done&&pf==='site'))x={k:y.ok?'ok':y.past&&pf!=='site'?'late':y.today&&y.s?'do':'no',t:`N${i+1}/${dl.days.length} · ${Math.floor(y.s/60)}/${a.daily}′`,done:x.done}}
     return `<div class="tk ${x.done?'done':''}" style="--c:${PFS[pf][1]}" data-edit="${esc(a.id)}" title="Bấm để sửa${a.note?' · '+esc(a.note):''}"><b>${esc(a.title)}</b>${pn?`<small class="muted">Phần ${a.plan.p.findIndex(z=>z.d===dayK)+1}/${a.plan.p.length}: ${esc(pn.lb)}</small>`:''}${a.to&&a.to.length&&st.length>1?`<small class="muted">Chỉ giao: ${st.filter(y=>a.to.includes(y.id)).map(y=>esc(y.name.trim().split(/\s+/).pop())).join(', ')}</small>`:''}<div class="r"><span>${esc(PFS[pf][0])}${a.days>0&&a.daily?` · ${a.daily}′/ngày`:a.min?(a.close?' · ⏱'+a.min+'′':' · '+a.min+'′'):''}</span><span class="st ${x.k}">${esc(x.t)}</span></div>${pf==='site'&&s?`<button class="vw" data-work="${esc(a.lesson)}" title="Xem và chấm bài của ${esc(s.name)}">📝 Xem bài</button>`:''}${sesOf(a.id).sec>=60||sesOf(a.id).over?`<div class="r"><span>⏲ đo ${mins(sesOf(a.id).sec)}′</span>${sesOf(a.id).over?'<span class="st late">quá giờ</span>':''}</div>`:''}
       <button class="x" data-unas="${esc(a.id)}" title="Bỏ việc này">✕</button>${a.url&&pf!=='site'?`<a class="lk" href="${esc(a.url)}" target="_blank" rel="noopener" title="Mở link">↗</a>`:''}</div>`};
   const ownCard=o=>`<div class="tk ${o.done?'done':''}" style="--c:${PFS.own[1]}"><b>${esc(o.title)}</b><div class="r"><span>Em tự thêm</span><span class="st ${o.done?'ok':'no'}">${o.done?'✓'+(o.done.min?' '+o.done.min+'′':''):'Chưa'}</span></div></div>`;
@@ -1728,6 +1743,7 @@ function bindHW(c){
     const v=parseInt(prompt(`Mục tiêu học mỗi ngày của ${s.name} (phút):`,cur),10);if(!v||v<5||v>600)return;
     try{await F.setDoc(D('hw_review',s.id),{goal:v},{merge:true});re()}catch(e){alert('Chưa lưu được: '+(e.code||e.message))}};
   {const z=c&&studentsOf(c.code).find(x=>x.id===SELS);if(z)knLoad(c,z)}
+  $$('[data-tick]').forEach(b=>b.onclick=()=>tickHo(HWS.find(x=>x.id===SELS),b));
   if($('#ghB'))$('#ghB').onclick=()=>{GHO=!GHO;if(GHO)GIOHOC.set('m');const y=scrollY;drawHW();scrollTo(0,y);$('#ghB').focus({preventScroll:true})};
   if($('#ghT'))GIOHOC.bind($('#ghT'),drawHW);   // thời gian học theo tuần / tháng (giohoc.js)
   // thêm việc
@@ -1876,21 +1892,22 @@ document.head.insertAdjacentHTML('beforeend',`<style>.ptk{background:#fff8e6;bor
 
 /* NHẮC PHỤ HUYNH: tính việc còn thiếu của một em và soạn email. Không đụng tới mạng, chạy được cả trong Apps Script lẫn node (thu.js).
    Cách tính giống ô "Việc của em" ở trang giáo viên (todoHTML trong kit/homework/teacher-hw.js) và dùng chung chia.js. Sửa bên đó thì sửa cả ở đây.
-   x = {c: lớp, s:{id,name}, p: hw_progress đã đọc, les:{bài:{cnt, ans, kn, upd}}, sets:{bộ từ/câu: số mục}, auto:{bài:{v,t}}, tk:'ngày'} */
+   x = {c: lớp, s:{id,name}, p: hw_progress đã đọc, les:{bài:{cnt, ans, kn, upd}}, sets:{bộ từ/câu: số mục}, auto:{bài:{v,t}}, tk:'ngày', q: hw_review.tq (việc thầy/cô đã tick, xem chia.js)} */
 var NHAC=(function(){
 var dm=function(k){var a=k.split('-');return (+a[2])+'/'+(+a[1])};
 var iso=function(t){return CHIA.iso(new Date(t))};
 function viec(x){
   var c=x.c,s=x.s,p=x.p||{},tk=x.tk,les=x.les||{},qua=[],nay=[];
-  var A=(c.assign||[]).filter(function(a){return !a.to||!a.to.length||a.to.indexOf(s.id)>=0});
+  var A=(c.assign||[]).filter(function(a){return !a.to||!a.to.length||a.to.indexOf(s.id)>=0}).map(function(a){return CHIA.mine(a,x.q)});
+  var da=function(k){return !!((x.q||{}).x||{})[k+':'+tk]};
   var L=function(id){return les[id]||{cnt:{ex:{},all:0},ans:0,kn:[],upd:''}};
   A.forEach(function(a){
-    var site=a.kind!=='ext';
+    var site=a.kind!=='ext';if(a.xn.all)return;   // thầy/cô đã tick xong
     if(a.plan){CHIA.parts(a,L(a.lesson).cnt,p.pl,tk,L(a.lesson).upd).forEach(function(y){if(y.done||y.d>tk)return;(y.d<tk?qua:nay).push({t:a.title,sub:y.lb,r:y.n+'/'+y.tot+' câu',d:y.d})});return}
     if(!a.due)return;
     var n=site?Math.min(a.ex?a.ex.reduce(function(t,e){return t+(L(a.lesson).cnt.ex[e]|0)},0):L(a.lesson).ans|0,a.total|0):0;
     var du=site?!!a.total&&n>=a.total:!!(p.done||{})[a.id],r=site&&a.total?n+'/'+a.total+' câu':'';
-    if(a.days>0&&a.daily>0&&a.start){   // mỗi ngày tối thiểu X phút: ngày đã lỡ thì không nhắc lại, vì không bù được
+    if(a.days>0&&a.daily>0&&a.start){if(site&&du)return;   // bài trên trang lớp: đủ câu là xong. Phút của ngày đã lỡ thì không nhắc lại
       if(tk>=a.start&&tk<=a.due){var g=site?((p.lday||{})[a.lesson]||{})[tk]|0:((p.tday||{})[a.id]||{})[tk]|0;if(g<a.daily*60)nay.push({t:a.title,r:Math.floor(g/60)+'/'+a.daily+' phút',d:tk})}
       else if(tk>a.due&&site&&a.total&&!du)qua.push({t:a.title,r:r,d:a.due});
       return}
@@ -1905,15 +1922,15 @@ function viec(x){
   ids.forEach(function(l){one('U:'+l,x.auto[l].v,L(l).kn||[])});
   (c.vsets||[]).forEach(function(id){if(id in x.sets)one(id,x.sets[id],[])});
   if(bo.length&&ids.length){   // như trang giáo viên: chỉ tính khi lớp có bài giao cả unit
-    CHIA.owedW(p,bo,q,fresh,D).forEach(function(y){if(!y.done)qua.push({t:'Học từ vựng',r:y.n+'/'+y.tot+' từ',d:y.d,hn:1})});
-    if(left||n){var todo=open+Math.min(Math.max(0,q-seen),fresh);if(todo)nay.push({t:'Học từ vựng',r:n+'/'+(todo+n)+' từ',d:tk})}}
+    CHIA.owedW(p,bo,q,fresh,CHIA.con(D,x.q,'w')).forEach(function(y){if(!y.done)qua.push({t:'Học từ vựng',r:y.n+'/'+y.tot+' từ',d:y.d,hn:1})});
+    if(left||n){var todo=open+Math.min(Math.max(0,q-seen),fresh);if(todo&&!da('w'))nay.push({t:'Học từ vựng',r:n+'/'+(todo+n)+' từ',d:tk})}}
   var T=c.tr||{};if(T.req!==false){
     var own=(c.tsets||[]).filter(function(id){return id in x.sets}).length,B=ids.filter(function(l){return x.auto[l].t}),N=0,D0=0,it=Object.keys((p.tr||{}).it||{});
     B.forEach(function(l){var t=x.auto[l].t;N+=t;D0+=Math.min(t,it.filter(function(k){return k.indexOf('R:'+l+':')===0}).length)});
     var d=(p.tr||{}).d,Q=d&&d.k===tk?(d.q||[]).filter(function(z){return !z.a&&!z.b}):[],xong=Q.filter(function(z){return (z.key+'|'+z.dir) in (d.r||{})}).length;
     if((T.req&&own)||D0<N||xong){var moi=(T.n|0)||5,tot=Q.length||Math.min(moi,own?99:Math.max(1,N-D0));
-      CHIA.owedT(p,Math.min(moi,own?99:N),D).forEach(function(y){if(!y.done)qua.push({t:'Luyện dịch câu',r:y.n+'/'+y.tot+' câu',d:y.d,hn:1})});
-      if(xong<tot)nay.push({t:'Luyện dịch câu',r:xong+'/'+tot+' câu',d:tk})}}
+      CHIA.owedT(p,Math.min(moi,own?99:N),CHIA.con(D,x.q,'t')).forEach(function(y){if(!y.done)qua.push({t:'Luyện dịch câu',r:y.n+'/'+y.tot+' câu',d:y.d,hn:1})});
+      if(xong<tot&&!da('t'))nay.push({t:'Luyện dịch câu',r:xong+'/'+tot+' câu',d:tk})}}
   qua.sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:0});
   /* phút học hôm nay */
   var g=(p.time||{})[tk]||{},gv=g.gv|0,tu=Object.keys(g).reduce(function(t,k){return t+(k==='gv'?0:+g[k]||0)},0);
@@ -2141,7 +2158,7 @@ function pickSentences(have,onAdd){
 /* ---------- lấy câu ví dụ (kèm bản dịch) từ các bộ từ vựng ---------- */
 let VOCL=null;
 function loadVocl(){if(VOCL)return Promise.resolve(VOCL);if(window.__VOCL)return Promise.resolve(VOCL=window.__VOCL);
-  return new Promise(ok=>{const sc=document.createElement('script');sc.src=new URL('vocab-lists.js?v=20261224154706',window.HW_URL?new URL(window.HW_URL,location.href):location.href).href;
+  return new Promise(ok=>{const sc=document.createElement('script');sc.src=new URL('vocab-lists.js?v=20261225021825',window.HW_URL?new URL(window.HW_URL,location.href):location.href).href;
     sc.onload=()=>ok(VOCL=window.__VOCL||{});sc.onerror=()=>ok(VOCL={});document.head.appendChild(sc)})}
 async function exampleSources(){
   const out=[];
