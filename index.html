@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi"><head><script id="vchk">(function(){var V='20261225021825';window.__BUILD=V;
+<html lang="vi"><head><script id="vchk">(function(){var V='20261225025211';window.__BUILD=V;
 if(location.protocol==='file:')return;
 var K='vchk:'+location.pathname,top=window.top===window,last=Date.now(),shown=false;
 function get(){var u=new URL('version.json',location.href);u.searchParams.set('t',Date.now());
@@ -1087,14 +1087,15 @@ function voice(){if(HUB||VIEW)return Promise.resolve(null);return VP=VP||new Pro
 const own=it=>!!(it.m&&it.m.vid)||!!(window.__SAY&&window.__SAY[(it.m&&it.m.say)||it.w]);   // bài đã có bản thu riêng cho từ này
 function prep(it){if(!own(it))voice().then(G=>G&&G.want(it.w))}   // vừa thêm vào sổ: thu sẵn để lát nữa nghe được ngay
 let SQ=0;
-async function speakV(it,btn){const me=++SQ,G=await voice();if(me!==SQ)return;if(!G)return tts(it.w);
+async function speakV(it,btn){if(!window.GIONG||!GIONG.has(it.w))LOA.mo();   // giọng còn phải tải: mở tiếng ngay trong cú chạm này
+  const me=++SQ,G=await voice();if(me!==SQ)return;if(!G)return tts(it.w);
   if(!G.has(it.w)){if(btn){btn.disabled=true;btn.textContent='⏳'}await Promise.race([G.want(it.w),new Promise(r=>setTimeout(r,14000))]);if(btn){btn.disabled=false;btn.textContent='🔊'}if(me!==SQ)return}
   if(G.has(it.w))G.play(it.w,()=>tts(it.w));else tts(it.w)}
 function speak(it,btn){
   SQ++;if(window.GIONG&&!HUB)GIONG.stop();
   const key=(it.m&&it.m.say)||it.w;
-  if(it.m&&it.m.vid&&!window.__VSAY&&window.VG&&VG.loadSay){VG.loadSay().then(()=>{if(window.__VSAY)speak(it)});return}
-  const vs=it.m&&it.m.vid&&window.__VSAY&&window.__VSAY[it.m.vid];if(vs){try{speechSynthesis.cancel();new Audio(vs).play().catch(()=>{})}catch(e){}return}  // phát âm của bộ từ vựng trước unit
+  if(it.m&&it.m.vid&&!window.__VSAY&&window.VG&&VG.loadSay){LOA.mo();VG.loadSay().then(()=>{if(window.__VSAY)speak(it)});return}
+  const vs=it.m&&it.m.vid&&window.__VSAY&&window.__VSAY[it.m.vid];if(vs){try{speechSynthesis.cancel()}catch(e){}LOA.play(vs).catch(()=>{});return}  // phát âm của bộ từ vựng trước unit
   if(typeof window.say==='function'&&window.__SAY&&window.__SAY[key]){try{window.say(key);return}catch(e){}}
   speakV(it,btn);
 }
@@ -1413,7 +1414,7 @@ const PK={};function pick4(x){if(PK[x])return PK[x];const k=EXA[x].a,S=sents(k),
   const rest=ok.filter(i=>!r.includes(i));for(let j=0;r.length<DN&&rest.length;j++)r.push(rest.splice(Math.floor(rest.length/2)*(j%2),1)[0]);return PK[x]=r.sort((a,b)=>a-b)}
 const fin=x=>XK(x).every(isK),rate=x=>XK(x).filter(k=>isK(k)&&okK(k)).length/XK(x).length;
 const need=x=>!TEACH&&!window.__VIEW&&EXA[x]&&fin(x)&&rate(x)<PASS&&!(D()[x]||{}).done&&pick4(x).length>0;
-function play(k,s,e,sp){if(au.dataset.k!==k){au.src=AUD[k];au.dataset.k=k}const go=()=>{au.currentTime=Math.max(0,s-.15);au.playbackRate=sp;au.play();const t=setInterval(()=>{if(au.currentTime>=e+.2||au.paused){au.pause();clearInterval(t)}},60)};au.readyState>0?go():(au.onloadedmetadata=()=>{au.onloadedmetadata=null;go()},au.load())}
+function play(k,s,e,sp){if(au.dataset.k!==k){LOA.mo(au);au.src=AUD[k];au.dataset.k=k}const go=()=>{au.currentTime=Math.max(0,s-.15);au.playbackRate=sp;au.play();const t=setInterval(()=>{if(au.currentTime>=e+.2||au.paused){au.pause();clearInterval(t)}},60)};au.readyState>0?go():(au.onloadedmetadata=()=>{au.onloadedmetadata=null;go()},au.load())}
 const BOX={};
 function paint(x){let b=BOX[x];if(!b){b=BOX[x]=document.createElement('div');b.dataset.box=1;XF[x].after(b)}b.innerHTML='';if(!fin(x)||TEACH)return;
   const nd=need(x),me=D()[x]||{s:{}};
@@ -2359,7 +2360,7 @@ const sp1=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCa
 const okW=(v,x)=>{const a=sp1(v);if(!a)return false;const w=x.w.replace(/\s*\([^)]*\)/g,'');return [x.w,w,w.replace(/\b(sb's|one's|sb\/sth|sb|sth)\b/g,' '),w.replace(/\bsb\b/g,'somebody').replace(/\bsth\b/g,'something')].map(sp1).some(b=>a===b||(/^n/.test(x.pos||'')&&sg1(a)===sg1(b)))};
 /* đọc một từ: bản thu ở Góc học (giong-bai.js) nếu có, không thì giọng máy */
 let gB=null;const TTS=w=>{try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(w).replace(/\bsb\b/g,'somebody').replace(/\bsth\b/g,'something'));u.lang='en-GB';u.rate=.9;speechSynthesis.speak(u)}catch(e){}};
-const SAY=async w=>{if(!window.GIONG&&!gB)gB=new Promise(r=>{const s=document.createElement('script');s.src=(window.__HWU||'https://phamxuanquang271.github.io/homework/')+'giong-bai.js';s.onload=s.onerror=r;document.head.appendChild(s)});if(gB)await gB;window.GIONG?GIONG.play(w,()=>TTS(w)):TTS(w)};
+const SAY=async w=>{LOA.mo();if(!window.GIONG&&!gB)gB=new Promise(r=>{const s=document.createElement('script');s.src=(window.__HWU||'https://phamxuanquang271.github.io/homework/')+'giong-bai.js';s.onload=s.onerror=r;document.head.appendChild(s)});if(gB)await gB;window.GIONG?GIONG.play(w,()=>TTS(w)):TTS(w)};
 
 /* ================================ GIÁO VIÊN ================================ */
 if(T&&X){
@@ -2810,8 +2811,8 @@ function follow(){if(!F||!fe)return;fe.playbackRate=F.r;const t=tgt(),end=fe.dur
 function auF(v){const k0=F&&F.k,c0=F&&F.cc;F=v&&AUD[v.k]?v:null;if(!F){if(fe)fe.pause();blk(false)}else{au.pause();if(sa)sa.pause();if(!fe)fe=new Audio();if(fe.k!==F.k){fe.src=AUD[F.k];fe.k=F.k;fe.onloadedmetadata=()=>{fix=0;follow()}}fix=0;follow()}
   strip();if((F&&F.cc)!==c0||(F&&F.k)!==k0)M.size()}
 if(!TE){setInterval(follow,500);
-  /* Safari: chỉ cho phát tiếng ở thẻ nghe đã được chạm một lần */
-  const un=()=>{if(!window.__LIVE||F)return;removeEventListener('pointerdown',un,true);fe=fe||new Audio();if(fe.k)return;let b='RIFF\xA4\x01\0\0WAVEfmt \x10\0\0\0\x01\0\x01\0@\x1f\0\0@\x1f\0\0\x01\0\x08\0data\x80\x01\0\0';b+='\x80'.repeat(384);fe.src='data:audio/wav;base64,'+btoa(b);fe.play().catch(()=>{})};addEventListener('pointerdown',un,true)}
+  /* điện thoại chỉ cho phát ở thẻ nghe đã được chạm một lần, và chỉ tính lúc nhấc tay (touchend, click), lúc vừa đặt tay (pointerdown) thì không */
+  const EV=['touchend','click','keydown'],un=()=>{if(!window.__LIVE||F)return;fe=fe||new Audio();if(!fe.k&&!fe.__mo)return LOA.mo(fe);EV.forEach(k=>removeEventListener(k,un,true))};EV.forEach(k=>addEventListener(k,un,true))}
 
 /* ---------- phụ đề chữ chạy ---------- */
 const C=mk('div','ngC','','<div class="n"><button type="button" data-s="-1" title="Câu trước" aria-label="Câu trước">⏮</button><button type="button" data-s="0" title="Nghe lại câu này" aria-label="Nghe lại câu này">↻</button><button type="button" data-s="1" title="Câu sau" aria-label="Câu sau">⏭</button></div><div class="x"><div class="p"></div><p class="a"></p><p class="b"></p></div>');C.hidden=true;C.setAttribute('aria-label','Phụ đề');
@@ -2865,7 +2866,7 @@ const turns=k=>sents(k).reduce((a,s)=>{const l=a[a.length-1];l&&l[0].sp===s.sp&&
 const score=(m,s,v,o)=>{if(m==='g'){const b=BL(o||{},s),ok=b.filter((j,i)=>nz((v||[])[i])===nz(s.w[j].x)).length;return {ok,n:b.length,full:ok===b.length}}return align(v||'',s.t)};
 let sa=null,sT=0;
 /* nghe một câu: em nghe trên máy mình; ở bảng kết quả của thầy/cô thì phát bằng thanh nghe, cả lớp cùng nghe */
-function seg(k,s,r,all){const e=all?au:sa=sa||new Audio();clearInterval(sT);if(all){if(K()!==k)document.querySelector(`.spk[data-au="${k}"]`).click();else pl.classList.add('on')}else{au.pause();if(e.k!==k){e.src=AUD[k];e.k=k}}
+function seg(k,s,r,all){const e=all?au:sa=sa||new Audio();clearInterval(sT);if(all){if(K()!==k)document.querySelector(`.spk[data-au="${k}"]`).click();else pl.classList.add('on')}else{au.pause();if(!e.__mo&&e.paused){LOA.mo(e);e.k=''}if(e.k!==k){e.src=AUD[k];e.k=k}}
   const go=()=>{e.currentTime=Math.max(0,s.s-.15);e.playbackRate=r;e.play().catch(()=>{});let on=0;sT=setInterval(()=>{if(!e.paused)on=1;if(e.currentTime>=s.e+.2||(on&&e.paused)){e.pause();if(all)e.playbackRate=sp;clearInterval(sT)}},50)};e.readyState>0?go():(e.addEventListener('loadedmetadata',go,{once:true}),e.load())}
 /* sang slide không dùng băng đang mở thì dừng và cất thanh nghe, phụ đề (hai bên cùng tắt) */
 if(TE){let i0=T.at().i;addEventListener('tch-fit',()=>{const i=T.at().i;if(i===i0)return;i0=i;if(!open())return;const d=T.deck(i),k=K(),X_=window.__NGX||{};if((d.els||[]).some(e=>[e,...e.querySelectorAll('.spk')].some(b=>b.dataset&&b.dataset.au===k&&b.matches('.spk')))||(d.ks||[]).some(q=>X_[q.split(':')[0]]===k))return;setTimeout(()=>document.getElementById('plx').click())})}
@@ -3097,6 +3098,22 @@ if (window.__FB) {
 
 /* Tiếng gõ phím kiểu bàn phím cơ khi gõ vào ô trả lời (bản ghi phím thật nhúng sẵn, phát bằng Web Audio).
    Kèm bộ tiếng đúng/sai/xong bài (window.SFX). Nút 🔊 nhỏ góc dưới bên trái hiện khi đang gõ hoặc vừa có tiếng, để bật/tắt; lựa chọn lưu ở localStorage 'kc:on' (dùng chung mọi trang). */
+/* ---------- LOA: tiếng đọc từ trên điện thoại ----------
+   iPhone (và trình duyệt trong Zalo, Messenger) chỉ cho phát ở thẻ <audio> đã được chạm một lần, và chỉ tính ngay trong cú chạm.
+   Giọng đọc còn phải tải thì tới lúc phát đã ngoài cú chạm, máy chặn, em không nghe thấy gì. Vì vậy mọi tiếng đọc từ dùng chung
+   một thẻ, và ngay trong cú chạm thì phát trước một đoạn im lặng rất ngắn để giữ quyền phát.
+     LOA.mo(a)          gọi trong cú chạm, trước khi chờ tải: mở thẻ a (bỏ trống = thẻ chung). Mở rồi thì không làm gì.
+     LOA.play(src, het) phát ở thẻ chung, het() khi đọc hết; trả về promise · LOA.stop() · LOA.el() thẻ chung */
+(function(){
+  if(window.LOA)return;
+  var el=null,IM='data:audio/wav;base64,'+btoa('RIFF\xA4\x01\0\0WAVEfmt \x10\0\0\0\x01\0\x01\0@\x1f\0\0@\x1f\0\0\x01\0\x08\0data\x80\x01\0\0'+new Array(385).join('\x80'));
+  function get(){return el||(el=new Audio())}
+  function play(a){var p=a.play();if(p&&p.then)p.then(function(){a.__mo=1},function(e){if(e&&e.name==='AbortError')a.__mo=1});return p||Promise.resolve()}
+  window.LOA={el:get,
+    mo:function(a){if(!a){a=get();if(a.paused)a.onended=a.onerror=null}if(a.__mo||!a.paused)return;a.src=IM;play(a)},
+    play:function(s,het){var a=get();a.onerror=null;a.onended=het||null;a.src=s;return play(a)},
+    stop:function(){if(el){el.onended=null;try{el.pause()}catch(e){}}}};
+})();
 (function(){
   if(window.__KC)return;window.__KC=1;
   var KEY='kc:on',on=localStorage.getItem(KEY)!=='0',ctx=null,btn=null,hideT;
@@ -3141,7 +3158,8 @@ if (window.__FB) {
   function ac(){
     if(!ctx){var A=window.AudioContext||window.webkitAudioContext;if(!A)return null;ctx=new A();
       master=ctx.createGain();master.gain.value=0.65;master.connect(ctx.destination);samp=makeSample(ctx.sampleRate);loadRec()}
-    if(ctx.state==='suspended')ctx.resume();return ctx;
+    if(ctx.state!=='running'){var rp=ctx.resume();if(rp&&rp.catch)rp.catch(function(){})}   /* iPhone sau cuộc gọi, khoá máy: 'interrupted' chứ không phải 'suspended' */
+    return ctx;
   }
   function play(k,rep){
     var now=performance.now();if(now-last<60)return;last=now;          /* gõ quá nhanh thì không chồng tiếng */
