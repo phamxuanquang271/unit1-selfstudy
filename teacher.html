@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi">
-<head><script id="vchk">(function(){var V='20261227023412';window.__BUILD=V;
+<head><script id="vchk">(function(){var V='20261227024459';window.__BUILD=V;
 if(location.protocol==='file:')return;
 var K='vchk:'+location.pathname,top=window.top===window,last=Date.now(),shown=false;
 function get(){var u=new URL('version.json',location.href);u.searchParams.set('t',Date.now());
@@ -2158,7 +2158,7 @@ function pickSentences(have,onAdd){
 /* ---------- lấy câu ví dụ (kèm bản dịch) từ các bộ từ vựng ---------- */
 let VOCL=null;
 function loadVocl(){if(VOCL)return Promise.resolve(VOCL);if(window.__VOCL)return Promise.resolve(VOCL=window.__VOCL);
-  return new Promise(ok=>{const sc=document.createElement('script');sc.src=new URL('vocab-lists.js?v=20261227023412',window.HW_URL?new URL(window.HW_URL,location.href):location.href).href;
+  return new Promise(ok=>{const sc=document.createElement('script');sc.src=new URL('vocab-lists.js?v=20261227024459',window.HW_URL?new URL(window.HW_URL,location.href):location.href).href;
     sc.onload=()=>ok(VOCL=window.__VOCL||{});sc.onerror=()=>ok(VOCL={});document.head.appendChild(sc)})}
 async function exampleSources(){
   const out=[];
@@ -2911,8 +2911,8 @@ const cauNG=x=>{const e=x.g.e,q=x.q,P=x.g.psg;if(P&&P.html.includes('{'+x.n+'}')
 const daNG=(x,L)=>x.q.o?L.map(l=>`<b>${l}.</b> ${rich(x.q.o[ABC.indexOf(l)])}`).join('<br>'):esc(L[0])+(L.length>1?`<small>và ${L.length-1} cách viết khác</small>`:'');
 function theNG(x){const T=toiA(x),mo=DE.ngk===x.k,nut=(v,t)=>`<button type="button" class="btn sm ${x.dx===v?'':'alt'}" data-dng="${esc(x.k)}" data-v="${v}">${t}</button>`,B={toi:nut('toi','Theo đề xuất'),de:nut('de','Theo đáp án trong đề'),ca:nut('ca','Nhận cả hai')};
   return `<div class="dxD dxQ"><small>${esc(tenPN(x))}</small>${cauNG(x)?`<p class="cq" lang="en">${cauNG(x)}</p>`:''}${x.q.o?`<p class="op" lang="en">${x.q.o.map((o,i)=>`<span>${ABC[i]}. ${rich(o)}</span>`).join('')}</p>`:''}
-    <div class="ss"><div><small>Đáp án trong đề</small><p lang="en">${daNG(x,x.de)}</p></div><div class="dx"><small>Đáp án đề xuất</small><p lang="en">${daNG(x,T)}</p></div></div><p class="ly">${esc(x.ly)}</p>
-    <div class="row">${[x.dx,...['toi','ca','de'].filter(v=>v!==x.dx)].map(v=>B[v]).join('')}<button type="button" class="btn sm alt" data-dngk="${esc(x.k)}" aria-expanded="${mo}">Sửa câu này</button><button type="button" class="btn sm alt" data-dng="${esc(x.k)}" data-v="bo">Bỏ câu này</button></div>
+    <div class="ss"><div><small>Đáp án trong đề</small><p lang="en">${daNG(x,x.de)}</p></div><div class="dx"><small>Đáp án đề xuất</small>${T.length?`<p lang="en">${daNG(x,T)}</p>`:'<p>Không phương án nào đúng, nên bỏ câu này</p>'}</div></div><p class="ly">${esc(x.ly)}</p>
+    <div class="row">${(x.dx==='bo'?['de']:[x.dx,...['toi','ca','de'].filter(v=>v!==x.dx)]).map(v=>B[v]).join('')}<button type="button" class="btn sm alt" data-dngk="${esc(x.k)}" aria-expanded="${mo}">Sửa câu này</button><button type="button" class="btn sm ${x.dx==='bo'?'':'alt'}" data-dng="${esc(x.k)}" data-v="bo">Bỏ câu này</button></div>
     ${mo?`<div class="kh" data-khsua>${(D1=>formSua(D1.secs[0].ex[0],D1.secs[0].ex[0].items.find(q=>q.n===x.n1),x.k,D1.psg['1']))(deCuaNG(x))}</div>`:''}</div>`}
 function vNG(){const con=window.__KD?__KD.choN(SO().q):0;if(!NG.length&&!con)return '';const L=ngCho(DE.ngd),A=ngCho(),X=NG.filter(qd),des=[...new Set(A.map(x=>x.p.split('/')[0]))],ten=d=>K.hs.de.find(y=>y.id===d).ten;
   return `<h2 class="dxH2">Câu trong đề cần duyệt${A.length?` · ${A.length} câu`:''}</h2><p class="dxP">Những câu mà đáp án trong đề có vẻ sai, hoặc có hơn một đáp án đúng. Câu chưa duyệt thì chưa vào đề giao cho các em.</p>
