@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi">
-<head><script id="vchk">(function(){var V='20261226222216';window.__BUILD=V;
+<head><script id="vchk">(function(){var V='20261227012232';window.__BUILD=V;
 if(location.protocol==='file:')return;
 var K='vchk:'+location.pathname,top=window.top===window,last=Date.now(),shown=false;
 function get(){var u=new URL('version.json',location.href);u.searchParams.set('t',Date.now());
@@ -2158,7 +2158,7 @@ function pickSentences(have,onAdd){
 /* ---------- lấy câu ví dụ (kèm bản dịch) từ các bộ từ vựng ---------- */
 let VOCL=null;
 function loadVocl(){if(VOCL)return Promise.resolve(VOCL);if(window.__VOCL)return Promise.resolve(VOCL=window.__VOCL);
-  return new Promise(ok=>{const sc=document.createElement('script');sc.src=new URL('vocab-lists.js?v=20261226222216',window.HW_URL?new URL(window.HW_URL,location.href):location.href).href;
+  return new Promise(ok=>{const sc=document.createElement('script');sc.src=new URL('vocab-lists.js?v=20261227012232',window.HW_URL?new URL(window.HW_URL,location.href):location.href).href;
     sc.onload=()=>ok(VOCL=window.__VOCL||{});sc.onerror=()=>ok(VOCL={});document.head.appendChild(sc)})}
 async function exampleSources(){
   const out=[];
@@ -2345,6 +2345,7 @@ return {gon,bam,khoa,khoaPhan,khoaLuu,so,ghep,tom,gopEm,dung,ngan,bo,kqTu}})();
      ngay=true thì ra bản cho giáo viên dạy (day.js), thêm: sl {'<mã bài>-<câu>': câu đã tô màu theo từng bước}, cd {'<mã bài>-<câu>': số chuyên đề ngữ pháp}. Bản gửi cho em không có hai mục này
      vt[i] = '<mã bài>:<câu>' của câu thứ i theo đúng thứ tự K lưu kèm đề (kit/so-cau.js khoaLuu), để kết quả của em ghép lại được đúng câu.
      Bài chọn tiêu đề (Matching headings) là loại mc có thêm nh: nhãn phương án i, ii, … thay cho A, B, C; tr = 1 thì phương án không mang nhãn, như TRUE, FALSE, NOT GIVEN (chung.js nhan).
+     Câu phát âm có tu = với từng phương án: [phiên âm trước, âm của chỗ in đậm, phiên âm sau, nghĩa, loại từ, ví dụ, dịch, [thể gốc, phiên âm, nghĩa] nếu từ có đuôi] (nganhang/phat_am.py).
      Mọi bài nhỏ của bài đọc IELTS mang tm = {p: số phần, ten, min?: giờ thi}: em làm ở màn thi máy (thi.js), cùng tm.p là chung một màn; slide dạy cũng là màn đó (day.js slTM).
    Loại bài: mc, cloze, gap, rewrite, write như trang đề thi; thêm nghe (nghe rồi chép từ) và loi (ghi chỗ sai và cách sửa). Một câu có ty thì theo ty, không theo loại của bài. */
 window.__GOP=(()=>{
@@ -2368,7 +2369,7 @@ function cauTu(i,w){w=w||{};const ten=w.t||i.w||i.a,why=`<b>${H(ten)}</b>${w.ipa
 function phanHS(x,chi,so){const e0=x.e,e=JSON.parse(JSON.stringify(e0)),ch=chi&&!x.loi&&new Set(chi),I=(e.items||[]).filter(q=>!ch||ch.has(q.n)),M={},dap=n=>{const q=(e0.items||[]).find(q=>q.n===n);return q?q.o?q.o[ABC.indexOf(q.a)]:q.a[0][0]:''};
   I.forEach(q=>{M[q.n]=String(so());q.goc=q.n;q.n=M[q.n]});
   const thay=(t,f)=>t.replace(/\{(\d+)\}/g,(m,n)=>M[n]?`{${M[n]}}`:f(dap(n)));   // câu không lấy thì điền sẵn đáp án vào đoạn văn
-  if(e.text)e.text=thay(e.text,a=>`[[${a}]]`);const psg=x.psg&&{...x.psg,html:thay(x.psg.html,a=>`<u>${H(a)}</u>`)};
+  if(e.text)e.text=thay(e.text,a=>`[[${a}]]`);const psg=x.psg&&{...x.psg,html:thay(x.psg.html,a=>`<u>${H(a)}</u>`).replace(/<span class="nh">([^<]*)<\/span>\{(\d+)\}/g,'<span class="nh">$2. $1</span>{$2}')};   // phiếu nghe: số câu đứng đầu dòng như bản in
   e.inst=e.inst.replace(/from (\d+) to (\d+)/g,(m,a,b)=>M[a]&&M[b]?`from ${M[a]} to ${M[b]}`:m);
   if(x.loi){e.type='loi';e.loi=x.loi;I.forEach(q=>{delete q.t;delete q.a})}
   /* câu tô màu sẵn: đổi số chỗ trống theo số câu mới, câu không lấy thì để chữ đã điền */
@@ -2384,7 +2385,7 @@ function de(P,K,ten,ngay){let so=0;const D={ten,n:0,bv:0,tien:'Part',secs:[],psg
     else if(p.k==='le'){const I=p.ids.map(i=>K.le(i)).filter(Boolean).map(q=>({n:String(tiep()),...cauLe(q)}));them(SEC[p.d],{id:no,no,...LE[p.d],items:I});D.vt.push(...I.map(q=>no+':'+q.n))}
     else if(p.k==='tu'){const co=['dien','nghia','nghe'].filter(d=>p.items.some(i=>i.d===d)),vt={};co.forEach((d,z)=>{const id=no+(co.length>1?'abc'[z]:''),I=p.items.filter(i=>i.d===d).map(i=>{const q={n:String(tiep()),...cauTu(i,K.tu(i.m))};vt[i.m]=id+':'+q.n;return q});them(d==='nghe'?SEC.nghe:'Vocabulary',{id,no:id,...TU[d],items:I})});D.vt.push(...p.items.filter(i=>i.m).map(i=>vt[i.m]))}
     else{const x=K.hs(p.key);if(!x){j--;return}const r=phanHS(x,p.chi,tiep),e=r.e;e.items.forEach(q=>{if(r.giang&&r.giang[q.goc])D.giang[no+'-'+q.n]=r.giang[q.goc];if(ngay&&r.sl&&r.giang[q.goc])D.sl[no+'-'+q.n]=r.sl(q.goc);delete q.goc});if(r.psg)D.psg[no]=r.psg;
-      e.id=e.no=no;them(goc?x.sec:SEC[x.dang],e);if(e.type==='write'){D.bv++;D.vt.push(no+':v')}else D.vt.push(...e.items.map(q=>no+':'+q.n))}});
+      e.id=e.no=no;them(goc?x.sec:e.cd?'Dictation':SEC[x.dang],e);if(e.type==='write'){D.bv++;D.vt.push(no+':v')}else D.vt.push(...e.items.map(q=>no+':'+q.n))}});
   D.n=so;return D}
 return {de}})();
 
@@ -2719,7 +2720,7 @@ const {hop,tenLop,goi,noi,hoa,goiNgay,cauSai,buoiToi,lopCo,ngan,hn,cach,tuSai,BL
 const DE=window.__DE={on:false,tab:'np',lop:'',gios:{},get gio(){return this.gios[this.lop]||(this.gios[this.lop]=[])},set gio(v){this.gios[this.lop]=v},mo:'',   // mỗi lớp một đề đang soạn riêng
   sl:{},loc:'moi',het:0,hoi:'',tu:{les:null,n:20,dang:{dien:1,nghia:1,nghe:1},sai:1,ca:0},hs:{xem:'de',cap:'',nam:'',q:'',n:10},ie:{dang:'',q:'',n:10},kho:{},f:null};
 const LOAI={np:'Ngữ pháp',tu:'Từ vựng',hs:'Học sinh giỏi, chuyên',ie:'IELTS'};
-const DANG={am:'Phát âm, trọng âm',tn:'Trắc nghiệm từ vựng, ngữ pháp',cd:'Chia động từ',gt:'Giới từ, tiểu từ',loi:'Tìm lỗi sai',wf:'Dạng đúng của từ',dien:'Điền từ vào đoạn văn',doc:'Đọc hiểu',vl:'Viết lại câu',luan:'Viết luận',nghe:'Nghe'},PHUT={am:.5,tn:.7,cd:.8,gt:.6,loi:1,wf:.8,dien:1,doc:1.3,vl:2};
+const DANG={am:'Phát âm, trọng âm',tn:'Trắc nghiệm từ vựng, ngữ pháp',cd:'Chia động từ',gt:'Giới từ, tiểu từ',loi:'Tìm lỗi sai',wf:'Dạng đúng của từ',dien:'Điền từ vào đoạn văn',doc:'Đọc hiểu',vl:'Viết lại câu',luan:'Viết luận',nghe:'Nghe'},PHUT={nghe:1,am:.5,tn:.7,cd:.8,gt:.6,loi:1,wf:.8,dien:1,doc:1.3,vl:2};
 const IED={mh:'Matching Headings',tf:'True, False, Not Given',yn:'Yes, No, Not Given',mi:'Tìm đoạn chứa thông tin',mf:'Nối đặc điểm',mc:'Trắc nghiệm',se:'Nối vế câu',sm:'Điền tóm tắt',nt:'Điền ghi chú, bảng, sơ đồ',sa:'Trả lời ngắn'};
 const tenP=p=>p.ten||DANG[p.dang];   // tên một phần của đề: đề có hai phần cùng dạng thì mỗi phần mang tên riêng (nganhang/build.py)
 const LE={mc:'tn',er:'loi',wf:'wf',rw:'vl'},LED=Object.fromEntries(Object.entries(LE).map(([a,b])=>[b,a]));
@@ -2745,7 +2746,7 @@ const tra={np:i=>NPQ[i],le:i=>LEQ[i],hs:k=>phan(k).p,ie:k=>(ieCua(k)||{}).n},kho
 /* đề và bài đọc giao bằng trang riêng (không qua ngân hàng đề): lấy từ bài em làm trên trang đó. Câu luyện chuyên mỗi ngày cũng tính */
 const soChu=v=>{try{return Object.values(JSON.parse(v).drafts||{}).join(' ').trim().split(/\s+/).filter(Boolean).length}catch(e){return 0}};   // số từ em đã viết ở một bài viết
 function themSo(c,s){const L=[],cx=((PRG[s.id]||{}).cx||{}).it||{};for(const i in cx)if(LEQ[i])L.push([kc(LEQ[i]),cx[i].last,cx[i].due?0:1,'luyện chuyên mỗi ngày']);for(const a of c.assign){if(!a.lesson||!forMe(a,s))continue;const d=isoN(parseInt(a.id,36)||0),b=BL[a.lesson+'|'+s.id],f=b?b.first:{},t=(LMETA[a.lesson]||{}).title||a.title,x=K.hs.de.find(z=>z.id===a.lesson);
-    if(x)for(const p of x.parts){if(a.ex&&!a.ex.includes(p.id))continue;if(!p.items.length){L.push(['v:'+x.id+'/'+p.id,d,b&&soChu(b.raw[x.id+':'+p.id])>=30?4:2,t]);continue}khoaP({k:'hs',key:x.id+'/'+p.id}).forEach((k,i)=>{const q=p.items[i],v=q?f[p.id+':'+q.n]:undefined;L.push([k,d,v===undefined?2:v?1:0,t])})}
+    if(x)for(const p of x.parts){if(p.dang==='nghe'||a.ex&&!a.ex.includes(p.id))continue;/* trang đề riêng không có phần nghe */if(!p.items.length){L.push(['v:'+x.id+'/'+p.id,d,b&&soChu(b.raw[x.id+':'+p.id])>=30?4:2,t]);continue}khoaP({k:'hs',key:x.id+'/'+p.id}).forEach((k,i)=>{const q=p.items[i],v=q?f[p.id+':'+q.n]:undefined;L.push([k,d,v===undefined?2:v?1:0,t])})}
     IE.filter(z=>z.id===a.lesson||z.id.startsWith(a.lesson+'/')).forEach(z=>z.goc.forEach((o,i)=>{const e=o.split(':');if(a.ex&&e[1]&&!a.ex.includes(e[0]))return;const v=f[o];L.push([`ie:${z.id}:${i+1}`,d,v===undefined?2:v?1:0,t])}))}return L}
 let soN;const quenSo=()=>{soN={t:0,m:{}}};quenSo();const soL=c=>{if(Date.now()-soN.t>1200)soN={t:Date.now(),m:{}};return soN.m[c.code]=soN.m[c.code]||new Map(studentsOf(c.code).map(s=>[s.id,SC.so(s.id,c.code,SO(),ACC.bg,themSo(c,s),N.khoK)]))};
 const emL=(c,ch)=>studentsOf(c.code).filter(s=>!ch||ch.includes(s.id)),xet=(k,c,ch)=>{const M=soL(c);return emL(c,ch).map(s=>[s,(M.get(s.id)||new Map()).get(k)]).filter(x=>x[1])};
@@ -2860,7 +2861,7 @@ function vTU(){const c=lop(),giaoR=c?[...new Set(c.assign.filter(a=>a.kind!=='ex
       <button type="button" class="btn" data-dtu ${n&&Object.values(T.dang).some(Boolean)?'':'disabled'}>Thêm ${Math.min(T.n,n)||''} câu từ vựng</button>${T.les.size&&!n?'<p class="dxP" style="margin:10px 0 0">Các bài này hết từ chưa ra đề. Chọn thêm bài khác nhé.</p>':''}</div>`}
 /* --- kệ học sinh giỏi --- */
 function vHS(){const c=lop(),gio=trongGio(),H=DE.hs,Y=c?theoDang(c):[],leCon=d=>boc(cauLe(d)).length;
-  const de=x=>{const mo=DE.mo==='hs'+x.id,n=x.parts.reduce((a,p)=>a+p.items.length,0),d=x.parts.filter(p=>tomPhan({k:'hs',key:x.id+'/'+p.id},c)).length,g=x.parts.filter(p=>gio.has(x.id+'/'+p.id)).length;return `<div class="dxR"><button type="button" class="dxN" data-dmo="hs${x.id}" aria-expanded="${mo}"><span><b>${esc(x.ten)}</b><small>${x.cap} · ${x.nam} · ${n} câu, ${x.parts.length} phần</small>${d?`<small class="dxS"><span class="giao">${esc(tenLop(c))} đã được giao ${d===x.parts.length?'cả đề này':d+' phần'}</span></small>`:''}</span>${MUI}</button><button type="button" class="btn sm alt" data-dde="${x.id}">${g===x.parts.length?'Bỏ cả đề':'Lấy cả đề'}</button>${mo?`<div class="dxX">${x.parts.map(p=>{const k=x.id+'/'+p.id,o=gio.has(k),tm=tomPhan({k:'hs',key:k},c);return `<label class="dxL"><input type="checkbox" data-dph="${k}" ${o?'checked':''}><span><b>${tenP(p)}</b><small>${p.items.length?p.items.length+' câu':'1 bài viết'}</small>${tm?`<small class="dxS"><span class="giao">${esc(tm)}</span></small>`:''}</span></label>`}).join('')}</div>`:''}</div>`};
+  const de=x=>{const mo=DE.mo==='hs'+x.id,G0=x.parts.filter(p=>!p.cd)/* chép chính tả là phần tự soạn thêm, không thuộc đề gốc: phải tự tick */,n=G0.reduce((a,p)=>a+p.items.length,0),d=G0.filter(p=>tomPhan({k:'hs',key:x.id+'/'+p.id},c)).length,g=G0.filter(p=>gio.has(x.id+'/'+p.id)).length;return `<div class="dxR"><button type="button" class="dxN" data-dmo="hs${x.id}" aria-expanded="${mo}"><span><b>${esc(x.ten)}</b><small>${x.cap} · ${x.nam} · ${n} câu, ${G0.length} phần</small>${d?`<small class="dxS"><span class="giao">${esc(tenLop(c))} đã được giao ${d===G0.length?'cả đề này':d+' phần'}</span></small>`:''}</span>${MUI}</button><button type="button" class="btn sm alt" data-dde="${x.id}">${g===G0.length?'Bỏ cả đề':'Lấy cả đề'}</button>${mo?`<div class="dxX">${x.parts.map(p=>{const k=x.id+'/'+p.id,o=gio.has(k),tm=tomPhan({k:'hs',key:k},c);return `<label class="dxL"><input type="checkbox" data-dph="${k}" ${o?'checked':''}><span><b>${tenP(p)}</b><small>${p.cd?p.items.length+' từ, luyện thêm':p.items.length?p.items.length+' câu':'1 bài viết'}</small>${tm?`<small class="dxS"><span class="giao">${esc(tm)}</span></small>`:''}</span></label>`}).join('')}</div>`:''}</div>`};
   const le=['tn','loi','wf','vl'].map(d=>{const M=cauLe(d),x=demCau(M,c),{m:r,da,sai}=x,mo=DE.mo==='le'+d;return `<div class="dxR"><button type="button" class="dxN" data-dmo="le${d}" aria-expanded="${mo}"><span><b>${DANG[d]}</b><small>${M.length} câu lẻ rút từ đề chuyên vào 10${c&&da?`, ${M.length-da} câu mới, ${esc(tenLop(c))} đã làm ${da}`:''}</small></span>${MUI}</button>${nutSai(sai,`data-dle="${d}" data-n="${sai}" data-l="sai"`)}${r?chonSo('le'+d,r,5)+`<button type="button" class="btn sm alt" data-dle="${d}">Thêm</button>`:hetC(x)}${mo?dsCau(M,'le|'):''}</div>`}).join('');
   const kho=()=>{const q=khong(H.q),L=K.hs.kho.filter(x=>(!H.cap||x.cap===H.cap)&&(!H.nam||x.nam===H.nam)&&(!q||khong(x.ten).includes(q))),nam=[...new Set(K.hs.kho.map(x=>x.nam))].filter(Boolean).sort().reverse();
     return `<div class="dxF"><input type="text" data-dq="hs" value="${esc(H.q)}" placeholder="Tìm theo tỉnh, huyện, trường" aria-label="Tìm đề"><select data-dhc aria-label="Dành cho"><option value="">Mọi lớp</option>${['Lớp 8','Lớp 9','Lớp 12','Vào 10'].map(x=>`<option ${H.cap===x?'selected':''}>${x}</option>`).join('')}</select><select data-dhn aria-label="Năm học"><option value="">Mọi năm</option>${nam.map(x=>`<option ${H.nam===x?'selected':''}>${x}</option>`).join('')}</select><span class="muted">${L.length} đề</span></div>
@@ -3005,7 +3006,7 @@ app.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)
   else if(d.dnp){const m=boc(npCau(+d.dnp),d.l).length;themNP(+d.dnp,Math.min(m,+d.n||soLay('np'+d.dnp,m,10)),d.l)}
   else if(d.dle){const m=boc(cauLe(d.dle),d.l).length;themLe(d.dle,Math.min(m,+d.n||soLay('le'+d.dle,m,5)),d.l)}
   else if('dtu' in d){const T=DE.tu,les=[...T.les],it=raTu(les,T.n,T.dang,T.sai,T.ca),x={k:'tu',les,items:it};if(it.length){if(T.ca)x.giu=trungP(x,lop()).n;G.push(x);if(it.length<T.n)bao(`Chỉ còn ${it.length} từ chưa ra đề, đã thêm hết.`)}}
-  else if(d.dde){const x=K.hs.de.find(y=>y.id===d.dde),ks=x.parts.map(p=>x.id+'/'+p.id),co=trongGio();if(ks.every(k=>co.has(k)))DE.gio=G.filter(p=>!ks.includes(p.key));else ks.filter(k=>!co.has(k)).forEach(key=>G.push({k:'hs',key}))}
+  else if(d.dde){const x=K.hs.de.find(y=>y.id===d.dde),ks=x.parts.filter(p=>!p.cd).map(p=>x.id+'/'+p.id),co=trongGio();if(ks.every(k=>co.has(k)))DE.gio=G.filter(p=>!ks.includes(p.key));else ks.filter(k=>!co.has(k)).forEach(key=>G.push({k:'hs',key}))}
   else if(d.die){const i=G.findIndex(p=>p.key===d.die);i<0?G.push({k:'ie',key:d.die}):G.splice(i,1)}
   else if(d.dxem){DE.hs.xem=d.dxem;DE.mo=''}
   else if(d.dthem)DE[d.dthem].n+=20;
@@ -3202,7 +3203,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>${V.css}
 
 /* ===== NẠP KHO TÀI LIỆU cho trang giáo viên =====
    Nội dung Ngân hàng đề và Kho bài giảng có đáp án và lấy từ sách của người khác, nên không nhúng vào trang: nằm trong kho_banned (chỉ giáo viên đọc được), trang đọc sau khi đăng nhập.
-     kho_banned/de                            {v: mốc bản, d: JSON {np, le, hs, ie, ieg, map, lois}}   (kit/game-src/nganhang/goi_kho.py)
+     kho_banned/de                            {v: mốc bản, d: JSON {np, le, ie, ieg, map, lois}}, kho_banned/hs {v, d: JSON của hs} (kho nạp trước 27/12/2026 thì hs nằm luôn trong de)   (kit/game-src/nganhang/goi_kho.py)
      kho_banned/muc, kho_banned/<chủ điểm>    Kho bài giảng (kit/game-src/kho/goi.py)
    Thẻ từ lấy từ vocab-lists.js của Góc học; từ nào có bản thu thì xem bảng trong giong-bai.js.
    Nạp lần đầu và mỗi khi thêm câu: chọn tệp kho-tai-lieu.json ngay trên trang. Tệp đó có đáp án, không để ở site-*.
@@ -3213,7 +3214,7 @@ if(window.__NH)return moHet();
 let buoc='',on=false,ban='',loi='';   // buoc: '' chưa đọc · doc đang đọc · thieu chưa có kho · hong đọc lỗi · xong
 const tai=f=>new Promise(ok=>{const s=document.createElement('script');s.src=new URL(f,HW_URL).href;s.onload=s.onerror=()=>ok();document.head.append(s)}),chuan=w=>String(w||'').replace(/[’‘]/g,"'").replace(/\s+/g,' ').trim().toLowerCase();
 async function doc(){buoc='doc';try{const s=await F.getDoc(D('kho_banned','de'));if(!s.exists()){buoc='thieu';return drawHW()}
-    const K=JSON.parse(s.data().d),[T]=await Promise.all([loadVocl(),window.__TU?0:tai('giong-bai.js')]),co=window.__TU||{};ban=s.data().v||'';
+    const K=JSON.parse(s.data().d);if(!K.hs){const h=await F.getDoc(D('kho_banned','hs'));if(!h.exists())throw new Error('thiếu phần đề học sinh giỏi, bạn nạp lại kho');K.hs=JSON.parse(h.data().d)}const [T]=await Promise.all([loadVocl(),window.__TU?0:tai('giong-bai.js')]),co=window.__TU||{};ban=s.data().v||'';
     K.tu=Object.fromEntries(Object.entries(T||{}).map(([l,W])=>[l,W.map(w=>co[chuan(w.t)]?{...w,au:1}:w)]));window.__NH=K;moHet();buoc='xong';if(on){on=false;window.__DE.on=true}drawHW()}
   catch(e){loi=e.code||e.message;buoc='hong';drawHW()}}
 async function napTep(f,bao){let o=null;try{o=JSON.parse(await f.text())}catch(e){}if(!o||o.loai!=='kho-tai-lieu'||!(o.docs||{})['kho_banned/de'])throw new Error('không đúng tệp kho-tai-lieu.json');const L=Object.entries(o.docs);if(L.some(([k])=>!/^kho_banned\/\w+$/.test(k)))throw new Error('tệp có mục lạ');
