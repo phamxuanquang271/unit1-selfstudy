@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi">
-<head><script id="vchk">(function(){var V='20261227122951';window.__BUILD=V;
+<head><script id="vchk">(function(){var V='20261227123628';window.__BUILD=V;
 if(location.protocol==='file:')return;
 var K='vchk:'+location.pathname,top=window.top===window,last=Date.now(),shown=false;
 function get(){var u=new URL('version.json',location.href);u.searchParams.set('t',Date.now());
@@ -2158,7 +2158,7 @@ function pickSentences(have,onAdd){
 /* ---------- lấy câu ví dụ (kèm bản dịch) từ các bộ từ vựng ---------- */
 let VOCL=null;
 function loadVocl(){if(VOCL)return Promise.resolve(VOCL);if(window.__VOCL)return Promise.resolve(VOCL=window.__VOCL);
-  return new Promise(ok=>{const sc=document.createElement('script');sc.src=new URL('vocab-lists.js?v=20261227122951',window.HW_URL?new URL(window.HW_URL,location.href):location.href).href;
+  return new Promise(ok=>{const sc=document.createElement('script');sc.src=new URL('vocab-lists.js?v=20261227123628',window.HW_URL?new URL(window.HW_URL,location.href):location.href).href;
     sc.onload=()=>ok(VOCL=window.__VOCL||{});sc.onerror=()=>ok(VOCL={});document.head.appendChild(sc)})}
 async function exampleSources(){
   const out=[];
@@ -3613,7 +3613,8 @@ function ve(o,c){const san=$('.san',M);san.innerHTML='<div class="giay"><iframe 
   S.moi=1;co();if(D.fonts&&D.fonts.ready)D.fonts.ready.then(()=>{if(S===me&&S.o===o)co()});setTimeout(()=>{if(S===me&&S.o===o)co()},400)}
 /* cỡ slide: vừa bề ngang; bấm "Phóng to" thì chữ to gấp rưỡi, kéo để xem. Màn hình dọc mà slide tự vẽ (.sl) thì dùng dạng một cột 780px, như máy em lúc học (kit/mirror.js HEP) */
 function co(){const o=S&&S.o,fr=S&&S.fr;if(!o||!fr||!fr.isConnected)return;const san=$('.san',M),D=fr.contentDocument,cw=san.clientWidth,ch=san.clientHeight;if(!cw)return;
-  const hep=cw<620&&ch>cw&&/(^| )tch( |$)/.test(o.c)&&!/(^| )khM( |$)/.test(o.c)&&!!D.querySelector('#buT .sl');D.body.classList.toggle('hep',hep);const W=hep?780:o.W;fr.style.width=(hep?780:o.w)+'px';fr.style.height=o.H+'px';
+  const hep=cw<620&&ch>cw&&/(^| )tch( |$)/.test(o.c)&&!/(^| )khM( |$)/.test(o.c)&&!!D.querySelector('#buT .sl');D.body.classList.toggle('hep',hep);/* cửa sổ của thầy/cô hẹp thì bảng kết quả nằm đè lên phần phải của slide (slide không có bề ngang riêng): lấy đủ bề ngang trang, không cắt theo mép bảng */
+  const R0=D.querySelector('#buT>*'),W=hep?780:R0&&!R0.style.width&&!R0.dataset.z?o.w:o.W;fr.style.width=(hep?780:o.w)+'px';fr.style.height=o.H+'px';
   let H=o.H;if(hep)H=Math.max(300,Math.ceil(D.querySelector('#buT .sl').getBoundingClientRect().height));else{const h=D.documentElement.scrollHeight;if(h>o.H+8)H=Math.min(h,6000)}fr.style.height=H+'px';
   const vua=Math.min(cw/W,hep||H>o.H?9:ch/H),nho=!hep&&vua<.72,b=$('[data-to]',M);b.hidden=!nho&&!S.to;b.textContent=S.to?'Thu nhỏ':'Phóng to';if(hep)S.to=false;const k=S.to?Math.max(vua*1.6,Math.min(1,vua*2.4)):Math.min(vua,1.6);S.k=k;
   fr.style.transform=`scale(${k})`;const g=$('.giay',san);g.style.width=W*k+'px';g.style.height=H*k+'px';g.style.marginTop=Math.max(0,(ch-H*k)/2)+'px';
