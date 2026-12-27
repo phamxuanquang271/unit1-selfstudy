@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi">
-<head><script id="vchk">(function(){var V='20261227125751';window.__BUILD=V;
+<head><script id="vchk">(function(){var V='20261227133752';window.__BUILD=V;
 if(location.protocol==='file:')return;
 var K='vchk:'+location.pathname,top=window.top===window,last=Date.now(),shown=false;
 function get(){var u=new URL('version.json',location.href);u.searchParams.set('t',Date.now());
@@ -1600,10 +1600,12 @@ function classMain(c){
   const dangTxt=er=>Object.entries(er).filter(x=>DANG[x[0]]).sort((a,b)=>b[1]-a[1]).map(([d,n])=>DANG[d]+' '+n).join(', ');
   /* mục Sửa lỗi sai ở Góc học (kit/homework/sua.js): p.sua["<bài>:<bài tập>:<câu>"] = {c, n, bad, last} */
   const LDN={tu:'không biết từ',cho:'không tìm ra chỗ có đáp án',bay:'bị bẫy',y:'hiểu sai ý câu',voi:'chọn vội',ra:'không nghe ra từ',kip:'không theo kịp bài nghe'};
+  /* khoá của câu ở Ngân hàng đề: '<bộ>:<mã đề>-<bài>:<câu>' */
+  const deSua=k=>{const m=/^de\d{4}:(g[a-z0-9]+)-/.exec(k);return m?((((ACC.nhde||{}).g||{})[m[1]]||{}).ten||'Đề thi'):''};
   function suaDN(p){const D=Object.entries(p.sua||{}).filter(x=>x[1].d);if(!D.length)return '';const c={},V=D.filter(x=>!x[1].ok);D.forEach(([,x])=>{if(x.ld)c[x.ld]=(c[x.ld]|0)+1});
-    return `<div class="sub">Câu đọc, nghe: đã sửa <b>${D.length}</b>, đúng khi sửa <b>${D.length-V.length}</b>${Object.keys(c).length?` · em tự nhận sai vì: <b>${Object.entries(c).sort((a,b)=>b[1]-a[1]).map(([k,n])=>esc(LDN[k]||k)+' '+n).join(', ')}</b>`:''}</div>${V.length?`<div class="sub">Vẫn sai, nên chữa trên lớp: ${V.slice(0,12).map(([k])=>{const [u,e,n]=k.split(':');return `<span class="hw">${esc(((LMETA[u]||{}).title||u).replace(/ · [^·]*$/,''))} <small>${/^read/.test(e)?'bài đọc':esc(e)} câu ${esc(n)}</small></span>`}).join(' ')}</div>`:''}`}
+    return `<div class="sub">Câu đọc, nghe: đã sửa <b>${D.length}</b>, đúng khi sửa <b>${D.length-V.length}</b>${Object.keys(c).length?` · em tự nhận sai vì: <b>${Object.entries(c).sort((a,b)=>b[1]-a[1]).map(([k,n])=>esc(LDN[k]||k)+' '+n).join(', ')}</b>`:''}</div>${V.length?`<div class="sub">Vẫn sai, nên chữa trên lớp: ${V.slice(0,12).map(([k])=>{const [u,e,n]=k.split(':'),d=deSua(k);return `<span class="hw">${esc(d||((LMETA[u]||{}).title||u).replace(/ · [^·]*$/,''))} <small>${d?'':/^read/.test(e)?'bài đọc':esc(e)} câu ${esc(n)}</small></span>`}).join(' ')}</div>`:''}`}
   function suaCard(p){const L=Object.entries(p.sua||{}).filter(x=>!x[1].d);if(!L.length){const d=suaDN(p);return d?`<div class="card srsT"><div class="lbl">Sửa lỗi sai trong bài</div>${d}</div>`:''}const by={};let hn=0;
-    for(const [k,x] of L){const u=k.slice(0,k.indexOf(':')),b=by[u]=by[u]||{n:0,ok:0,kh:0};b.n++;if(x.c>=2)b.ok++;else if((x.bad|0)>=2)b.kh++;if(x.last===tk)hn++}
+    for(const [k,x] of L){const u=deSua(k)||k.slice(0,k.indexOf(':')),b=by[u]=by[u]||{n:0,ok:0,kh:0};b.n++;if(x.c>=2)b.ok++;else if((x.bad|0)>=2)b.kh++;if(x.last===tk)hn++}
     const s=Object.values(by).reduce((a,b)=>({n:a.n+b.n,ok:a.ok+b.ok,kh:a.kh+b.kh}),{n:0,ok:0,kh:0});
     return `<div class="card srsT"><div class="lbl">Sửa lỗi sai trong bài</div><div class="srsRow"><div><b>${s.n-s.ok}</b><span>câu đang sửa</span></div><div><b>${s.ok}</b><span>đã sửa xong</span></div><div><b class="${s.kh?'down':''}">${s.kh}</b><span>sửa lại vẫn sai từ 2 lần</span></div><div><b>${hn}</b><span>câu hôm nay</span></div></div>
       ${Object.entries(by).sort((a,b)=>b[1].kh-a[1].kh||b[1].n-a[1].n).map(([u,b])=>`<div class="sub">${esc((LMETA[u]||{}).title||u)}: đang sửa <b>${b.n-b.ok}</b>, xong <b>${b.ok}</b>${b.kh?`, <b style="color:var(--late)">vẫn sai ${b.kh}</b> · nên chữa lại trên lớp`:''}</div>`).join('')}${suaDN(p)}</div>`}
@@ -2158,7 +2160,7 @@ function pickSentences(have,onAdd){
 /* ---------- lấy câu ví dụ (kèm bản dịch) từ các bộ từ vựng ---------- */
 let VOCL=null;
 function loadVocl(){if(VOCL)return Promise.resolve(VOCL);if(window.__VOCL)return Promise.resolve(VOCL=window.__VOCL);
-  return new Promise(ok=>{const sc=document.createElement('script');sc.src=new URL('vocab-lists.js?v=20261227125751',window.HW_URL?new URL(window.HW_URL,location.href):location.href).href;
+  return new Promise(ok=>{const sc=document.createElement('script');sc.src=new URL('vocab-lists.js?v=20261227133752',window.HW_URL?new URL(window.HW_URL,location.href):location.href).href;
     sc.onload=()=>ok(VOCL=window.__VOCL||{});sc.onerror=()=>ok(VOCL={});document.head.appendChild(sc)})}
 async function exampleSources(){
   const out=[];
@@ -2826,8 +2828,8 @@ const baiEm=(g,u)=>{const b=SC.bo(g.id),w=BD[b+'|'+u];if(!w||!(g.kq||{})[u])retu
 /* câu sai chưa chữa ở đề giao về nhà, cho màn Hôm nay và gợi ý chủ điểm: chỉ tính câu mà lần gần nhất em vẫn sai và bạn chưa tick đã chữa */
 const nhanP=(p,q)=>p.k==='np'?CD[p.cd].ten:p.k==='tu'?'Từ vựng':p.k==='ie'?'Bài đọc '+(ieCua(p.key)||{ten:''}).ten:p.k==='le'?DANG[p.d]:tenP(phan(p.key).p);
 function saiDe(c){const M=new Map();deNha(c).forEach(g=>{const l=SC.bo(g.id),tay=new Set(((ACC.lich||{}).d||{})[c.code+'|'+l]||[]);let de1=null;emL(c,g.em).forEach(s=>{const z=(g.kq||{})[s.id];if(typeof z!=='string'||!z.includes('0'))return;const b=baiEm(g,s.id);let i=0;
-    g.P.forEach(p=>khoaP(p).forEach(()=>{const k=g.K[i],v=(g.Q||[])[i],kq=z[i];i++;if(kq!=='0'||!v)return;const id=g.id+'-'+v;if(tay.has(id)||((xet(k,c,[s.id])[0]||[])[1]||{}).st!==0)return;
-      de1=de1||cauCua(deDay(g.P,'',0,suaCua(g)));const x=de1(v);if(!x)return;const [e,m]=v.split(':'),t=b&&b.lay(e,m);if(!M.has(id))M.set(id,{l,k:id,ex:g.id+'-'+e,n:m,em:[],cd:p.k==='np'?p.cd:p.k==='tu'?'tu':0,P:{sec:nhanP(p),no:'',t:g.ten,l:''},de:{q:`<i>${esc(x.q.n)}.</i> `+deCau(x.e,x.q),dap:dapCau(x.e,x.q),tra:u=>traCau(x.e,x.q,u)}});M.get(id).em.push({s,u:t?t.v:'',kho:false})}))})});return [...M.values()]}
+    g.P.forEach(p=>khoaP(p).forEach(()=>{const k=g.K[i],v=(g.Q||[])[i],kq=z[i];i++;if(kq!=='0'||!v)return;const id=g.id+'-'+v;if(tay.has(id)||((xet(k,c,[s.id])[0]||[])[1]||{}).st!==0)return;const sz=((PRG[s.id]||{}).sua||{})[l+':'+id]||{};if(sz.c>=2&&!(sz.d&&!sz.ok))return;   // em đã tự sửa xong ở mục Sửa lỗi sai
+      de1=de1||cauCua(deDay(g.P,'',0,suaCua(g)));const x=de1(v);if(!x)return;const [e,m]=v.split(':'),t=b&&b.lay(e,m);if(!M.has(id))M.set(id,{l,k:id,ex:g.id+'-'+e,n:m,em:[],cd:p.k==='np'?p.cd:p.k==='tu'?'tu':0,P:{sec:nhanP(p),no:'',t:g.ten,l:''},de:{q:`<i>${esc(x.q.n)}.</i> `+deCau(x.e,x.q),dap:dapCau(x.e,x.q),tra:u=>traCau(x.e,x.q,u)}});M.get(id).em.push({s,u:t?t.v:'',kho:(sz.bad|0)>=2||!!(sz.d&&!sz.ok)})}))})});return [...M.values()]}
 N.themSai=saiDe;
 /* đúng bao nhiêu theo dạng bài, gộp các đề đã làm */
 function theoDang(c){const o={};for(const g of giao().filter(g=>g.lop===c.code)){const coKQ=g.Q&&g.kq;if(coKQ)for(const z of Object.values(g.kq)){if(typeof z!=='string')continue;let i=0;g.P.forEach(p=>khoaP(p).forEach(()=>{const v=z[i++],d=p.k==='hs'?phan(p.key).p.dang:p.k==='le'?p.d:'';if(d&&/^[01]$/.test(v)){const x=o[d]=o[d]||[0,0];x[1]++;if(v==='1')x[0]++}}))}if(!coKQ)for(const p of g.P){if(p.k!=='hs')continue;const {p:P}=phan(p.key),[l,e]=p.key.split('/');if(!P||!P.items.length)continue;for(const s of studentsOf(c.code)){const b=BL[l+'|'+s.id];if(!b)continue;P.items.forEach(i=>{const v=b.first[e+':'+i.n];if(v===undefined)return;const x=o[P.dang]=o[P.dang]||[0,0];x[1]++;if(v)x[0]++})}}}
