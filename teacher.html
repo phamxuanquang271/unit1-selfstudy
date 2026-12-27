@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi">
-<head><script id="vchk">(function(){var V='20261227133752';window.__BUILD=V;
+<head><script id="vchk">(function(){var V='20261227140149';window.__BUILD=V;
 if(location.protocol==='file:')return;
 var K='vchk:'+location.pathname,top=window.top===window,last=Date.now(),shown=false;
 function get(){var u=new URL('version.json',location.href);u.searchParams.set('t',Date.now());
@@ -2160,7 +2160,7 @@ function pickSentences(have,onAdd){
 /* ---------- lấy câu ví dụ (kèm bản dịch) từ các bộ từ vựng ---------- */
 let VOCL=null;
 function loadVocl(){if(VOCL)return Promise.resolve(VOCL);if(window.__VOCL)return Promise.resolve(VOCL=window.__VOCL);
-  return new Promise(ok=>{const sc=document.createElement('script');sc.src=new URL('vocab-lists.js?v=20261227133752',window.HW_URL?new URL(window.HW_URL,location.href):location.href).href;
+  return new Promise(ok=>{const sc=document.createElement('script');sc.src=new URL('vocab-lists.js?v=20261227140149',window.HW_URL?new URL(window.HW_URL,location.href):location.href).href;
     sc.onload=()=>ok(VOCL=window.__VOCL||{});sc.onerror=()=>ok(VOCL={});document.head.appendChild(sc)})}
 async function exampleSources(){
   const out=[];
@@ -2401,7 +2401,9 @@ return {de}})();
      n {<MÃ>: 'lời dặn'}                       thầy/cô ghi cho mình trước buổi tới
      v {'<khoá việc>': mốc giờ}                việc thầy/cô đã tick
      d {'<MÃ>|<bài>': ['<bài tập>:<câu>', …]}   câu thầy/cô tick là đã chữa (chữa miệng, hoặc trang đề thi chưa tự ghi phần chữa)
-   Câu nên chữa = câu sai lần đầu (<bài>:first), trừ câu đã chấm lại đúng, bài đã chữa trên slide (<bài>_review.cls), câu thầy/cô tick đã chữa và câu em tự sửa xong (hw_progress.sua). */
+     m {'<MÃ>|<bài>': {'<câu>': mốc giờ}}      giờ tick, để biết sau đó em làm lại còn sai không (tick cũ không có giờ)
+   Câu nên chữa = câu sai lần đầu (<bài>:first), trừ câu đã chấm lại đúng, câu đã chữa trên slide (<bài>_review.cc, buổi cũ: cả bài trong .cls), câu thầy/cô tick đã chữa và câu em tự sửa xong (hw_progress.sua).
+   Câu đã chữa mà em làm lại ở wrap up vẫn sai (<bài>_review.lai) thì quay lại danh sách, tới khi chữa lại, tick, hoặc em tự sửa xong. */
 (()=>{
 const NAY=window.__NAY={on:true,k:'',w:0,mb:null,nh:{},les:{},lo:window.__LOIS||{},gio:null,chua:{},hien:false,xong:false,luc:0,mo_bai:null};   // mb = buổi đang mở; null: tự mở khi còn dưới một giờ hoặc đang dạy
 const now=()=>NAY.gio?NAY.gio():new Date(),hn=()=>isoDay(day0()),pj=x=>{try{return typeof x==='string'?JSON.parse(x):x||null}catch(e){return null}};
@@ -2414,7 +2416,7 @@ const tenLop=c=>{const S=studentsOf(c.code);return S.length&&S.length<4?noi(S.ma
 const lopCo=()=>HWC.filter(c=>studentsOf(c.code).length),lopCua=s=>HWC.find(c=>c.code===s.cls);
 
 /* ---------- lịch dạy ---------- */
-const LI=()=>({b:{},x:{},n:{},v:{},d:{},...(ACC.lich||{})}),coLich=()=>{const L=LI();return Object.values(L.b).some(x=>x&&x.length)||Object.values(L.x).some(x=>x&&x.t)};
+const LI=()=>({b:{},x:{},n:{},v:{},d:{},m:{},...(ACC.lich||{})}),coLich=()=>{const L=LI();return Object.values(L.b).some(x=>x&&x.length)||Object.values(L.x).some(x=>x&&x.t)};
 function buoiNgay(k){const L=LI(),wd=pDay(k).getDay(),o=[];
   for(const c of HWC){const ex=L.x[k+'|'+c.code];if(ex===0)continue;let b=(L.b[c.code]||[]).find(y=>y.d===wd);if(ex)b={...(b||{}),...ex};if(!b||!b.t)continue;
     const [h,m]=b.t.split(':').map(Number),s=pDay(k);s.setHours(h,m,0,0);o.push({c,k,t:b.t,p:b.p||60,s:+s,e:+s+(b.p||60)*6e4,le:!!ex})}
@@ -2443,18 +2445,22 @@ const OB={};function oBai(l,ex){if(!OB[l]){const o=OB[l]={},L=LESSONS.find(x=>x.
 function traLoi(l,b,ex,n){const L=LESSONS.find(x=>x.id===l);if(L.kind==='reading')return ((b.raw.practice||{}).ans||{})[n];const P=oBai(l,ex),st=pj(b.raw[l+':'+(P.link?'rdp-'+P.link:ex)]);return st&&st.ans?st.ans[n]:undefined}
 /* loại lỗi của một câu, chỉ có ở bài đã có bảng lỗi (kit/loi.py); bài khác gom theo bài tập */
 function loiCua(x){const G=NAY.lo[x.l];if(!G)return null;const u=x.em.map(e=>String([].concat(e.u||'').join(' '))).join(' ').toLowerCase(),f=r=>G.find(g=>g.c.some(c=>!!c.r===r&&(!r||u.includes(c.r))&&(c.k.endsWith(':*')?x.k.startsWith(c.k.slice(0,-1)):c.k===x.k)));return f(true)||f(false)}
+/* câu k của một em đã chữa chưa → {xong, lai: 1 = làm lại vẫn sai}. rv = <bài>_review/<uid> · tick, gio = thầy/cô tick (lịch: d, m).
+   Trước khi có sổ từng câu (rv.ccv) chỉ biết bài tập nào đã mở trên slide, nên buổi cũ tính cả bài; buổi mới chỉ tính câu đã hiện đáp án hoặc có nét bút */
+function baiCu(rv){const v=rv.ccv||0,o={ex:new Set(),k:{}};Object.values(rv.cls||{}).forEach(j=>{const x=pj(j);if(!x)return;if(!v||(x.at||0)<v)(x.ks||[]).forEach(e=>o.ex.add(e));else (x.ans||[]).forEach(a=>o.k[a[0]]=1)});return o}
+function daChua(rv,k,ex,tick,gio,cu){const [d,t]=String((rv.lai||{})[k]||'').split('|');if(d==='1')return {xong:1};const T1=[(rv.cc||{})[k]||0,tick?gio||0:0],co=tick||(rv.cc||{})[k]||cu&&(cu.ex.has(ex)||cu.k[k]);if(d==='0'&&+t>Math.max(...T1))return {xong:0,lai:1};return {xong:co?1:0}}
 const cauSai=c=>nho('s'+c.code,()=>cauSai_(c));function cauSai_(c){const M=new Map();let cho=false;
-  for(const l of baiCua(c)){const tay=new Set(LI().d[c.code+'|'+l]||[]);for(const s of studentsOf(c.code)){const b=BL[l+'|'+s.id];if(!b){cho=true;continue}
-    const da=new Set(Object.values(b.rv.cls||{}).flatMap(v=>(pj(v)||{}).ks||[])),sua=(PRG[s.id]||{}).sua||{};
+  for(const l of baiCua(c)){const tay=new Set(LI().d[c.code+'|'+l]||[]),gio=LI().m[c.code+'|'+l]||{};for(const s of studentsOf(c.code)){const b=BL[l+'|'+s.id];if(!b){cho=true;continue}
+    const cu=baiCu(b.rv),sua=(PRG[s.id]||{}).sua||{};
     for(const [k,v] of Object.entries(b.first)){if(v||(b.rv.ov||{})[k]===1)continue;const i=k.lastIndexOf(':'),ex=i>0?k.slice(0,i):'practice',n=k.slice(i+1),z=sua[l+':'+k]||{};
-      if(da.has(ex)||tay.has(k)||(z.c>=2&&!(z.d&&!z.ok)))continue;const id=l+'|'+k;if(!M.has(id))M.set(id,{l,k,ex,n,em:[]});M.get(id).em.push({s,u:traLoi(l,b,ex,n),kho:(z.bad|0)>=2||!!(z.d&&!z.ok)})}}}
+      const h=daChua(b.rv,k,ex,tay.has(k),gio[k],cu);if(h.xong||(z.c>=2&&!(z.d&&!z.ok)))continue;const id=l+'|'+k;if(!M.has(id))M.set(id,{l,k,ex,n,em:[]});M.get(id).em.push({s,u:traLoi(l,b,ex,n),kho:(z.bad|0)>=2||!!(z.d&&!z.ok),lai:h.lai})}}}
   return {L:[...M.values(),...(NAY.themSai?NAY.themSai(c):[])],cho}}   // themSai: câu sai ở đề giao từ Ngân hàng đề (teacher-de.js), có sẵn P (tên nhóm) và de (chữ của câu)
 function nhom(c,L){const G=new Map(),hai=studentsOf(c.code).length>1;
   for(const x of L){const P=x.P||oBai(x.l,x.ex),lo=x.P?null:loiCua(x),id=lo?x.l+'#'+lo.id:x.l+'|'+P.sec+'|'+P.no;
-    if(!G.has(id))G.set(id,{id,t:lo?lo.ten:[P.sec,P.no].filter(Boolean).join(' '),sub:lo?'':P.t,p:lo&&lo.p||1,l:x.l,neo:P.l,L:[],kho:0,hai:0,o:new Set()});
-    const g=G.get(id);g.L.push(x);g.o.add([P.sec,P.no].filter(Boolean).join(' '));if(x.em.some(e=>e.kho))g.kho++;if(hai&&x.em.length>1)g.hai++}
+    if(!G.has(id))G.set(id,{id,t:lo?lo.ten:[P.sec,P.no].filter(Boolean).join(' '),sub:lo?'':P.t,p:lo&&lo.p||1,l:x.l,neo:P.l,L:[],kho:0,lai:0,hai:0,o:new Set()});
+    const g=G.get(id);g.L.push(x);g.o.add([P.sec,P.no].filter(Boolean).join(' '));if(x.em.some(e=>e.lai))g.lai++;else if(x.em.some(e=>e.kho))g.kho++;if(hai&&x.em.length>1)g.hai++}
   for(const g of G.values())if(g.id.includes('#'))g.sub=[...g.o].join(', ');
-  return [...G.values()].sort((a,b)=>a.p-b.p||b.kho-a.kho||b.hai-a.hai||b.L.length-a.L.length)}
+  return [...G.values()].sort((a,b)=>a.p-b.p||b.lai-a.lai||b.kho-a.kho||b.hai-a.hai||b.L.length-a.L.length)}
 /* từ hay sai: lớp một em lấy từ sai từ hai lần; lớp nhiều em ưu tiên từ cả nhóm cùng sai */
 function tuSai(c){const S=studentsOf(c.code),G={};for(const s of S)for(const [k,x] of Object.entries((PRG[s.id]||{}).srs||{})){if(x.b>=5)continue;const n=Math.max(Object.values(x.er||{}).reduce((a,b)=>a+(b|0),0),x.lap|0);if(!n)continue;const w=x.wd||k.slice(k.indexOf(':')+1),g=G[w.toLowerCase()]=G[w.toLowerCase()]||{w,n:0,em:0};g.n+=n;g.em++}
   return Object.values(G).filter(g=>S.length<2?g.n>1:g.em>1||g.n>2).sort((a,b)=>b.em-a.em||b.n-a.n)}
@@ -2539,7 +2545,7 @@ function theBuoi(b,mo){const c=b.c,S=studentsOf(c.code),mot=S.length<2,lv=dang(c
   return `<article class="nB mo ${xong?'xong':''} ${lv?'live':''}">${dau}<div class="nN">
     <div class="nF"><div class="nl">Từ buổi trước${k0?`, ${goiNgay(k0)}`:' (7 ngày qua)'}</div>${S.map(s=>{const x=tuTruoc(c,s,k0);return `<div class="${mot?'':'nEm'}">${mot?'':`<b>${esc(goi(s))}</b>`}<p>Tự học <b>${hmTxt(x.sec)}</b>${x.q?` · làm <b>${x.q}</b> câu`:''}${x.tot?` · xong <b>${x.du}/${x.tot}</b> phần bài`:''}${x.thieu.length?`<span class="nThieu">Còn thiếu: ${esc(x.thieu.slice(0,3).join('; '))}${x.thieu.length>3?` và ${x.thieu.length-3} phần nữa`:''}</span>`:''}</p>${window.BUOI?BUOI.nhoHTML(s.id):''}</div>`}).join('')}</div>
     <div class="nl">Nên chữa${L.length?` · ${L.length} câu`:''}</div>
-    ${G.length||(NAY.chua[c.code]||[]).length?`<ul class="nS">${GG.map(g=>`<li><button type="button" class="tkb" role="checkbox" aria-checked="false" data-nda="${esc(c.code)}~${esc(g.id)}" aria-label="Tick đã chữa: ${esc(g.t)}" title="Tick khi đã chữa xong"></button><button type="button" class="nGr" data-ng="${esc(id)}~${esc(g.id)}" aria-expanded="${nh===g.id}"><span><b>${esc(g.t)}</b>${g.sub?`<small>${esc(g.sub)}${da.size>1&&g.l!==lid&&ngan(g.l)?` · ${esc(ngan(g.l))}`:''}</small>`:''}</span>${g.kho?`<em class="kho">${g.kho===g.L.length?'':g.kho+' câu '}tự sửa vẫn sai</em>`:g.hai?`<em class="hai">${g.hai===g.L.length&&g.hai>1?'cả hai cùng sai':g.hai+' câu cả hai sai'}</em>`:''}<i>${g.L.length} câu</i>${MUI}</button>${nh===g.id?`<div class="nQs">${g.L.map(x=>cauHTML(x,mot,g.o.size>1)).join('')}${NAY.themNhom?NAY.themNhom(c,g):''}</div>`:''}</li>`).join('')}${(NAY.chua[c.code]||[]).map(g=>`<li class="ok"><button type="button" class="tkb" role="checkbox" aria-checked="true" data-nda="${esc(c.code)}~${esc(g.id)}" aria-label="Bỏ tick: ${esc(g.t)}" title="Bấm để bỏ tick">✓</button><span class="nGr"><span><b>${esc(g.t)}</b></span><i>đã chữa ${g.L.length} câu</i></span></li>`).join('')}</ul>${G.length>5&&!het?`<button type="button" class="lnk" data-nhet="${esc(id)}">Xem thêm ${G.length-5} nhóm</button>`:''}`:`<p class="muted" style="margin:2px 0 0">${cho?'Đang đọc bài làm của các em…':'Không còn câu sai nào chưa chữa.'}</p>`}
+    ${G.length||(NAY.chua[c.code]||[]).length?`<ul class="nS">${GG.map(g=>`<li><button type="button" class="tkb" role="checkbox" aria-checked="false" data-nda="${esc(c.code)}~${esc(g.id)}" aria-label="Tick đã chữa: ${esc(g.t)}" title="Tick khi đã chữa xong"></button><button type="button" class="nGr" data-ng="${esc(id)}~${esc(g.id)}" aria-expanded="${nh===g.id}"><span><b>${esc(g.t)}</b>${g.sub?`<small>${esc(g.sub)}${da.size>1&&g.l!==lid&&ngan(g.l)?` · ${esc(ngan(g.l))}`:''}</small>`:''}</span>${g.lai?`<em class="kho">${g.lai===g.L.length?'':g.lai+' câu '}làm lại vẫn sai</em>`:g.kho?`<em class="kho">${g.kho===g.L.length?'':g.kho+' câu '}tự sửa vẫn sai</em>`:g.hai?`<em class="hai">${g.hai===g.L.length&&g.hai>1?'cả hai cùng sai':g.hai+' câu cả hai sai'}</em>`:''}<i>${g.L.length} câu</i>${MUI}</button>${nh===g.id?`<div class="nQs">${g.L.map(x=>cauHTML(x,mot,g.o.size>1)).join('')}${NAY.themNhom?NAY.themNhom(c,g):''}</div>`:''}</li>`).join('')}${(NAY.chua[c.code]||[]).map(g=>`<li class="ok"><button type="button" class="tkb" role="checkbox" aria-checked="true" data-nda="${esc(c.code)}~${esc(g.id)}" aria-label="Bỏ tick: ${esc(g.t)}" title="Bấm để bỏ tick">✓</button><span class="nGr"><span><b>${esc(g.t)}</b></span><i>đã chữa ${g.L.length} câu</i></span></li>`).join('')}</ul>${G.length>5&&!het?`<button type="button" class="lnk" data-nhet="${esc(id)}">Xem thêm ${G.length-5} nhóm</button>`:''}`:`<p class="muted" style="margin:2px 0 0">${cho?'Đang đọc bài làm của các em…':'Không còn câu sai nào chưa chữa.'}</p>`}
     ${W.length?`<div class="nl">Từ hay sai</div><div class="nT">${W.slice(0,8).map(w=>`<span>${esc(w.w)} <small>${mot||w.em<2?w.n+' lần':'cả hai'}</small></span>`).join('')}</div>`:''}
     ${NAY.themBuoi?NAY.themBuoi(c,b.k):''}${dan(b.truoc?'Ghi cho buổi tới':'Ghi cho buổi này')}
     <div class="nNut">${T.length&&lid?`<button type="button" class="btn coral" data-nday="${c.code}">${lv?'Quay lại bài dạy':'Vào dạy'}</button><label class="nCh"><span>Bài dạy</span><select data-nles="${c.code}">${T.slice().sort((x,y)=>da.has(y.id)-da.has(x.id)).map(l=>`<option value="${l.id}" ${l.id===lid?'selected':''}>${esc(l.title)}</option>`).join('')}</select></label>`:`<button type="button" class="btn" data-nem="${S[0].id}">Mở lớp</button>`}<button type="button" class="btn alt" data-nlam="giao|${c.code}">Giao bài</button>${NAY.themNut?NAY.themNut(c):''}${b.truoc?'':`<button type="button" class="lnk" data-nsua="${id}">Đổi giờ</button>`}</div></div></article>`}
@@ -2633,7 +2639,7 @@ app.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)
   else if(d.nmo){NAY.mb=b.getAttribute('aria-expanded')==='true'?'':d.nmo;ve()}
   else if(d.ng){const i=d.ng.indexOf('~'),id=d.ng.slice(0,i),g=d.ng.slice(i+1);NAY.nh[id]=NAY.nh[id]===g?'':g;ve()}
   else if(d.nda){const i=d.nda.indexOf('~'),ma=d.nda.slice(0,i),id=d.nda.slice(i+1),c=HWC.find(x=>x.code===ma),T=NAY.chua[ma]=NAY.chua[ma]||[],j=T.findIndex(x=>x.id===id),g=j<0?nhom(c,cauSai(c).L).find(x=>x.id===id):T[j];if(!g)return;
-    const k=ma+'|'+g.l,cu=LI().d[k]||[],K=g.L.map(x=>x.k);b.disabled=true;await luu({d:{[k]:j<0?[...new Set([...cu,...K])]:cu.filter(x=>!K.includes(x))}});j<0?T.push(g):T.splice(j,1);ve()}
+    const k=ma+'|'+g.l,cu=LI().d[k]||[],K=g.L.map(x=>x.k);b.disabled=true;await luu({d:{[k]:j<0?[...new Set([...cu,...K])]:cu.filter(x=>!K.includes(x))},...(j<0?{m:{[k]:{...(LI().m[k]||{}),...Object.fromEntries(K.map(x=>[x,Date.now()]))}}}:{})});j<0?T.push(g):T.splice(j,1);ve()}
   else if(d.nhet){NAY.nh[d.nhet+'+']=1;ve()}
   else if(d.nem){const s=HWS.find(x=>x.id===d.nem);veLop(s.cls,s.id)}
   else if(d.nday)moBai(HWC.find(c=>c.code===d.nday));
@@ -2650,7 +2656,7 @@ addEventListener('focus',()=>{if(NAY.on&&NAY.luc&&Date.now()-NAY.luc>18e4&&!docu
 
 /* cho teacher-de.js dùng chung */
 NAY.moBai=moBai;
-NAY.f={hop,tenLop,goi,noi,hoa,goiNgay,cauSai,buoiToi,lopCo,ngan,hn,cach,tuSai,BL,loiCua,nhom};
+NAY.f={daChua,hop,tenLop,goi,noi,hoa,goiNgay,cauSai,buoiToi,lopCo,ngan,hn,cach,tuSai,BL,loiCua,nhom};
 document.head.insertAdjacentHTML('beforeend',`<style>
 .nHome{margin:0 0 14px}.nHome .av svg{display:block}
 .nay{--mo:#6a6357}.nay .muted{color:var(--mo)}.nay .bhd h2{font-size:20px}.nay .lnk{margin:0;font-size:13.5px}
@@ -2816,7 +2822,7 @@ function ketQua(g){const c=HWC.find(x=>x.code===g.lop);if(!c)return [];return st
 /* ---------- bài làm ở trang làm đề: '<bộ>|<uid>' → {raw, ov, notes, x}. Đọc sau khi trang đã hiện. Đề cũ đã làm đủ thì kq đã chốt, không đọc lại ---------- */
 const BD={};let BDC=null,bdT=0;const deNha=c=>giao().filter(g=>(g.kieu==='nha'||g.da)&&g.Q&&(!c||g.lop===c.code)),duBai=(g,u)=>{const z=(g.kq||{})[u];return typeof z==='string'&&!z.includes('-')&&Date.now()-g.luc>45*864e5};
 async function napDe(lai){if(BDC===HWC&&!lai)return;bdT=Date.now();const lan=BDC=HWC,can=new Set();deNha().forEach(g=>{const c=HWC.find(x=>x.code===g.lop);if(c)emL(c,g.em).forEach(s=>{if(!duBai(g,s.id))can.add(SC.bo(g.id)+'|'+s.id)})});if(!can.size)return;
-  await Promise.all([...can].map(async k=>{const [b,u]=k.split('|');try{const [p,r]=await Promise.all([F.getDoc(D(b+'_progress',u)),F.getDoc(D(b+'_review',u))]),R=r.exists()?r.data():{};BD[k]={raw:p.exists()?JSON.parse(p.data().data)||{}:{},ov:R.ov||{},notes:R.notes||{}}}catch(e){}}));if(lan===HWC)chotKQ()}
+  await Promise.all([...can].map(async k=>{const [b,u]=k.split('|');try{const [p,r]=await Promise.all([F.getDoc(D(b+'_progress',u)),F.getDoc(D(b+'_review',u))]),R=r.exists()?r.data():{};BD[k]={raw:p.exists()?JSON.parse(p.data().data)||{}:{},ov:R.ov||{},notes:R.notes||{},lai:R.lai||{}}}catch(e){}}));if(lan===HWC)chotKQ()}
 /* mở mục Đã giao hay quay lại thẻ này: đọc lại bài các em vừa làm */
 const moiDe=async()=>{if(Date.now()-bdT>15e3)await napDe(1)};document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&DE.on&&DE.tab==='da')moiDe()});
 /* ghép kết quả vào đề đã giao; có gì mới thì ghi lại để chế độ dạy (kit/kho.js) cũng biết câu nào em làm sai */
@@ -2827,9 +2833,9 @@ const baiEm=(g,u)=>{const b=SC.bo(g.id),w=BD[b+'|'+u];if(!w||!(g.kq||{})[u])retu
     const f=L[id];if(f===undefined)return null;return {v:(x.u||{})[e+'-'+n]!==undefined?x.u[e+'-'+n]:(q.ans||{})[n]||'',ok:id in w.ov?!!w.ov[id]:!!f,cl:id in w.ov}}}};
 /* câu sai chưa chữa ở đề giao về nhà, cho màn Hôm nay và gợi ý chủ điểm: chỉ tính câu mà lần gần nhất em vẫn sai và bạn chưa tick đã chữa */
 const nhanP=(p,q)=>p.k==='np'?CD[p.cd].ten:p.k==='tu'?'Từ vựng':p.k==='ie'?'Bài đọc '+(ieCua(p.key)||{ten:''}).ten:p.k==='le'?DANG[p.d]:tenP(phan(p.key).p);
-function saiDe(c){const M=new Map();deNha(c).forEach(g=>{const l=SC.bo(g.id),tay=new Set(((ACC.lich||{}).d||{})[c.code+'|'+l]||[]);let de1=null;emL(c,g.em).forEach(s=>{const z=(g.kq||{})[s.id];if(typeof z!=='string'||!z.includes('0'))return;const b=baiEm(g,s.id);let i=0;
-    g.P.forEach(p=>khoaP(p).forEach(()=>{const k=g.K[i],v=(g.Q||[])[i],kq=z[i];i++;if(kq!=='0'||!v)return;const id=g.id+'-'+v;if(tay.has(id)||((xet(k,c,[s.id])[0]||[])[1]||{}).st!==0)return;const sz=((PRG[s.id]||{}).sua||{})[l+':'+id]||{};if(sz.c>=2&&!(sz.d&&!sz.ok))return;   // em đã tự sửa xong ở mục Sửa lỗi sai
-      de1=de1||cauCua(deDay(g.P,'',0,suaCua(g)));const x=de1(v);if(!x)return;const [e,m]=v.split(':'),t=b&&b.lay(e,m);if(!M.has(id))M.set(id,{l,k:id,ex:g.id+'-'+e,n:m,em:[],cd:p.k==='np'?p.cd:p.k==='tu'?'tu':0,P:{sec:nhanP(p),no:'',t:g.ten,l:''},de:{q:`<i>${esc(x.q.n)}.</i> `+deCau(x.e,x.q),dap:dapCau(x.e,x.q),tra:u=>traCau(x.e,x.q,u)}});M.get(id).em.push({s,u:t?t.v:'',kho:(sz.bad|0)>=2||!!(sz.d&&!sz.ok)})}))})});return [...M.values()]}
+function saiDe(c){const M=new Map();deNha(c).forEach(g=>{const l=SC.bo(g.id),tay=new Set(((ACC.lich||{}).d||{})[c.code+'|'+l]||[]),gio=((ACC.lich||{}).m||{})[c.code+'|'+l]||{};let de1=null;emL(c,g.em).forEach(s=>{const z=(g.kq||{})[s.id];if(typeof z!=='string'||!z.includes('0'))return;const b=baiEm(g,s.id);let i=0;
+    g.P.forEach(p=>khoaP(p).forEach(()=>{const k=g.K[i],v=(g.Q||[])[i],kq=z[i];i++;if(kq!=='0'||!v)return;const id=g.id+'-'+v;const h9=N.f.daChua({lai:(BD[l+'|'+s.id]||{}).lai},id,'',tay.has(id),gio[id]);if(h9.xong||((xet(k,c,[s.id])[0]||[])[1]||{}).st!==0)return;const sz=((PRG[s.id]||{}).sua||{})[l+':'+id]||{};if(sz.c>=2&&!(sz.d&&!sz.ok))return;   // em đã tự sửa xong ở mục Sửa lỗi sai
+      de1=de1||cauCua(deDay(g.P,'',0,suaCua(g)));const x=de1(v);if(!x)return;const [e,m]=v.split(':'),t=b&&b.lay(e,m);if(!M.has(id))M.set(id,{l,k:id,ex:g.id+'-'+e,n:m,em:[],cd:p.k==='np'?p.cd:p.k==='tu'?'tu':0,P:{sec:nhanP(p),no:'',t:g.ten,l:''},de:{q:`<i>${esc(x.q.n)}.</i> `+deCau(x.e,x.q),dap:dapCau(x.e,x.q),tra:u=>traCau(x.e,x.q,u)}});M.get(id).em.push({s,u:t?t.v:'',kho:(sz.bad|0)>=2||!!(sz.d&&!sz.ok),lai:h9.lai})}))})});return [...M.values()]}
 N.themSai=saiDe;
 /* đúng bao nhiêu theo dạng bài, gộp các đề đã làm */
 function theoDang(c){const o={};for(const g of giao().filter(g=>g.lop===c.code)){const coKQ=g.Q&&g.kq;if(coKQ)for(const z of Object.values(g.kq)){if(typeof z!=='string')continue;let i=0;g.P.forEach(p=>khoaP(p).forEach(()=>{const v=z[i++],d=p.k==='hs'?phan(p.key).p.dang:p.k==='le'?p.d:'';if(d&&/^[01]$/.test(v)){const x=o[d]=o[d]||[0,0];x[1]++;if(v==='1')x[0]++}}))}if(!coKQ)for(const p of g.P){if(p.k!=='hs')continue;const {p:P}=phan(p.key),[l,e]=p.key.split('/');if(!P||!P.items.length)continue;for(const s of studentsOf(c.code)){const b=BL[l+'|'+s.id];if(!b)continue;P.items.forEach(i=>{const v=b.first[e+':'+i.n];if(v===undefined)return;const x=o[P.dang]=o[P.dang]||[0,0];x[1]++;if(v)x[0]++})}}}
