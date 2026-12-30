@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi">
-<head><script id="vchk">(function(){var V='20261230115237';window.__BUILD=V;
+<head><script id="vchk">(function(){var V='20261230115344';window.__BUILD=V;
 if(location.protocol==='file:')return;
 var K='vchk:'+location.pathname,top=window.top===window,last=Date.now(),shown=false;
 function get(){var u=new URL('version.json',location.href);u.searchParams.set('t',Date.now());
@@ -1294,10 +1294,14 @@ const url=(a,x)=>{if(!a.plan.bt||!x.ex)return a.url;const u=String(a.url||'').re
 const BU0=window.__BU0||'2026-12-22',plus=(s,n)=>{const d=day(s);d.setDate(d.getDate()+n);return iso(d)};
 function days(assign,today){const T=(assign||[]).filter(a=>a.kind!=='ext'&&!a.ex).map(a=>parseInt(a.id,36)).filter(t=>t>1.7e12&&t<4e12);let s=BU0;if(T.length){const f=plus(iso(new Date(Math.min(...T))),1);if(f>s)s=f}
   const w=plus(today,-7);if(w>s)s=w;const r=[];for(let d=s;d<today;d=plus(d,1))r.push(d);return r}
-function owedW(P,ids,q,fresh,D){let F=fresh;return D.map(d=>{let got=0,made=0,part=0,at='';for(const id of ids){const b=(P.bk||{})[id]||{},m=b.m||{},k=b.k||{};for(const x in b.d||{}){if(m[x]===d){if(k[x]){made++;if(k[x]>at)at=k[x]}else part++}else if(b.d[x]===d&&!m[x])got++}}
+/* thầy/cô tắt bộ đi kèm bài (hw_board/c_<MÃ>.tat = {v:[bài], t:[bài], w:true}: v thẻ từ, t câu dịch, w từ thêm lúc dạy).
+   ids = các bộ đang bật. Bộ đã tắt hoặc thôi giao: thẻ em đã học ngày nào vẫn tính cho ngày đó, để tắt bộ không làm ngày cũ thành còn nợ; thẻ học dở thì bỏ qua. */
+const tat=(c,k)=>((c||{}).tat||{})[k]||[];
+function ngoai(P,ids,d){let n=0;for(const id in P.bk||{}){if(ids.includes(id))continue;const b=P.bk[id]||{},m=b.m||{};for(const x in b.d||{})if(b.d[x]===d&&!m[x])n++}return n}
+function owedW(P,ids,q,fresh,D){let F=fresh;const cu=Object.keys(P.bk||{}).filter(i=>!ids.includes(i));return D.map(d=>{let got=ngoai(P,ids,d),made=0,part=0,at='';for(const id of cu){const b=P.bk[id]||{},m=b.m||{},k=b.k||{};for(const x in m)if(m[x]===d&&k[x]){made++;if(k[x]>at)at=k[x]}}for(const id of ids){const b=(P.bk||{})[id]||{},m=b.m||{},k=b.k||{};for(const x in b.d||{}){if(m[x]===d){if(k[x]){made++;if(k[x]>at)at=k[x]}else part++}else if(b.d[x]===d&&!m[x])got++}}
     const base=Math.max(0,q-got),more=Math.min(Math.max(0,base-made-part),F);F-=more;const tot=made+part+more;return {d,n:made,tot,part,more,done:tot>0&&made>=tot,at}}).filter(x=>x.tot)}
 function owedT(P,n,D){return D.map(d=>{const L=(P.trLog||{})[d]||{},M=(P.trM||{})[d]||{},base=Math.max(0,n-Math.max(0,(L.n|0)-(L.b|0))),k=Math.min(base,M.n|0);return {d,n:k,tot:base,done:base>0&&k>=base,at:M.at||''}}).filter(x=>x.tot)}
-return {mine,con,days,owedW,owedT,make,items,counts,parts,key,url,iso,TEST,WHOLE}})();
+return {tat,ngoai,mine,con,days,owedW,owedT,make,items,counts,parts,key,url,iso,TEST,WHOLE}})();
 
 /* THỜI GIAN HỌC theo tuần / tháng, dùng chung cho trang giáo viên (teacher-hw.js) và Góc học (homework.html).
    Nguồn: hw_progress.data.time[ngày] = {site: em tự vào trang học, gv: học cùng thầy/cô} (giây); giờ ở trang khác không tính ở đây, giữ 400 ngày (kit/hwtime.js).
@@ -1632,11 +1636,11 @@ const KN={};   // từ em đã thuộc sẵn ở trang bài ('<bài>|<uid>' → 
 async function knLoad(c,s){const L=autoLes(c).filter(l=>!((l.id+'|'+s.id) in KN));if(!L.length)return;L.forEach(l=>KN[l.id+'|'+s.id]=null);
   await Promise.all(L.map(async l=>{let k=[];try{const d=await F.getDoc(D(l.id+'_progress',s.id)),j=d.exists()?JSON.parse(d.data().data)||{}:{},v=typeof j[l.id+':voc']==='string'?JSON.parse(j[l.id+':voc']):j[l.id+':voc']||{};k=[...Object.keys(v.k||{}),...Object.keys((j.fc||{}).known||{})]}catch(e){}KN[l.id+'|'+s.id]=k}));
   if(SELS===s.id&&SELC===c.code&&!document.querySelector('.edov'))drawHW()}
-function deckDay(c,p,s,tk){const les=autoLes(c);if(!les.length)return null;if(les.some(l=>!KN[l.id+'|'+s.id]))return {wait:1};
+function deckDay(c,p,s,tk){const les=autoLes(c).filter(l=>l.auto.v);if(!les.length)return null;if(les.some(l=>!KN[l.id+'|'+s.id]))return {wait:1};
   let seen=0,open=0,fresh=0,n=0,left=false;const ids=[],q=Math.max(1,Math.min(50,(c.vnew|0)||10));const one=(id,N,kn)=>{const b=(p.bk||{})[id]||{},d=b.d||{},k=b.k||{},x=b.x||{},no=b.no||{},m=b.m||{},K=new Set(kn.filter(i=>!no[i]));
     ids.push(id);seen+=Object.keys(d).filter(i=>d[i]===tk&&!m[i]).length;n+=Object.keys(k).filter(i=>k[i]===tk&&!m[i]).length;open+=Object.keys(d).filter(i=>!k[i]&&!m[i]&&!K.has(i)&&x[i]!==tk).length;const all=new Set([...Object.keys(d),...K]).size;fresh+=Math.max(0,N-all);return new Set([...Object.keys(k),...K]).size<N};
   les.forEach(l=>{if(one('U:'+l.id,l.auto.v,KN[l.id+'|'+s.id]))left=true});(c.vsets||[]).filter(bkOf).forEach(id=>one(id,(bkOf(id).items||[]).length,[]));
-  const ow=CHIA.owedW(p,ids,q,fresh,CHIA.con(CHIA.days(c.assign.filter(a=>forMe(a,s)),tk),(ACC[s.id]||{}).tq,'w'));if(!left&&!n)return ow.length?{ow}:null;const todo=open+Math.min(Math.max(0,q-seen),fresh),tot=todo+n;return tot||ow.length?{n,tot,done:!todo,ow}:null}
+  seen+=CHIA.ngoai(p,ids,tk);const ow=CHIA.owedW(p,ids,q,fresh,CHIA.con(CHIA.days(c.assign.filter(a=>forMe(a,s)),tk),(ACC[s.id]||{}).tq,'w'));if(!left&&!n)return ow.length?{ow}:null;const todo=open+Math.min(Math.max(0,q-seen),fresh),tot=todo+n;return tot||ow.length?{n,tot,done:!todo,ow}:null}
 function trDay(c,p,tk,s){const T=c.tr||{};if(T.req===false)return null;const own=(c.tsets||[]).filter(bkOf).length,A=autoLes(c).filter(l=>l.auto.t),N=A.reduce((a,l)=>a+l.auto.t,0),D0=A.reduce((a,l)=>a+Math.min(l.auto.t,Object.keys(((p.tr||{}).it)||{}).filter(k=>k.startsWith('R:'+l.id+':')).length),0);
   const d=(p.tr||{}).d,q=d&&d.k===tk?(d.q||[]).filter(x=>!x.a&&!x.b):[],n=q.filter(x=>(x.key+'|'+x.dir) in (d.r||{})).length;if(!(T.req&&own)&&D0>=N&&!n)return null;const tot=q.length||Math.min((T.n|0)||5,own?99:Math.max(1,N-D0));return {n,tot,done:n>=tot,ow:CHIA.owedT(p,Math.min((T.n|0)||5,own?99:N),CHIA.con(CHIA.days(c.assign.filter(a=>forMe(a,s)),tk),(ACC[s.id]||{}).tq,'t'))}}
 function todoHTML(c,p,s,dk,tk){
@@ -1763,7 +1767,7 @@ function classMain(c){
   return `<div class="gtop">
       ${s?AV.box(SAV(s.id),s.name,'bigav'):`<div class="bigav">${esc(c.name.slice(0,1).toUpperCase())}</div>`}
       <div><h1>${esc(c.name)}</h1><div class="muted">Mã lớp <code>${c.code}</code> · ${st.length} học sinh${acc?` · tài khoản <b>${esc(acc.user)}</b>`:''}${s&&window.PET&&PET.desc(p,goal)?(d=>` · Bạn nhỏ <b>${esc(d.name)}</b> (${d.kindName}, ${d.stageName.toLowerCase()}): ${d.moodText}, ${d.days} ngày được chăm`)(PET.desc(p,goal)):''}</div></div>
-      <div class="gacts">${LESSONS.some(l=>l.teach)?`<button class="btn sm coral" data-teach title="Mở bài thành slide, xem bài làm của học viên ngay khi dạy">🎓 Dạy lớp này</button>`:''}${s?`<a class="btn sm" id="thamV" href="${esc(HW_URL)}?xem=${esc(s.id)}&vuon=1" target="_blank" rel="noopener" title="Mở vườn của ${esc(s.name)}, chỉ xem">🌳 Thăm vườn${st.length>1?' của '+esc(String(s.name).trim().split(/\s+/).pop()):''}</a>`:''}<button class="btn sm" data-banks title="Bộ từ vựng và câu luyện dịch giao cho lớp">📘 Bộ từ &amp; luyện dịch${((c.vsets||[]).length+(c.tsets||[]).length)?` · ${(c.vsets||[]).length+(c.tsets||[]).length}`:''}</button><button class="btn sm alt" data-ren>Đổi tên lớp</button><button class="btn sm alt" data-copy="${esc(link)}">Copy link vào lớp</button><button class="btn sm red" data-del>Xoá lớp</button></div>
+      <div class="gacts">${LESSONS.some(l=>l.teach)?`<button class="btn sm coral" data-teach title="Mở bài thành slide, xem bài làm của học viên ngay khi dạy">🎓 Dạy lớp này</button>`:''}${s?`<a class="btn sm" id="thamV" href="${esc(HW_URL)}?xem=${esc(s.id)}&vuon=1" target="_blank" rel="noopener" title="Mở vườn của ${esc(s.name)}, chỉ xem">🌳 Thăm vườn${st.length>1?' của '+esc(String(s.name).trim().split(/\s+/).pop()):''}</a>`:''}<button class="btn sm" data-banks title="Bộ từ vựng và câu luyện dịch giao cho lớp">📘 Bộ từ &amp; luyện dịch${(n=>n?` · ${n} đang bật`:'')(boBat(c))}</button><button class="btn sm alt" data-ren>Đổi tên lớp</button><button class="btn sm alt" data-copy="${esc(link)}">Copy link vào lớp</button><button class="btn sm red" data-del>Xoá lớp</button></div>
     </div>
     ${st.length?`<div class="schips">${st.map(x=>`<button class="${x.id===SELS?'on':''}" data-sel="${x.id}">${AV.box(SAV(x.id),x.name,'cav')}${esc(x.name)}${window.PET?PET.mini(PRG[x.id],(ACC[x.id]&&ACC[x.id].goal)|0||60,22):''}</button>`).join('')}</div>`:''}
     ${s?`<div class="gstats" ${GHO?'style="align-items:start"':''}>
@@ -2031,18 +2035,20 @@ function viec(x){
     if(du||a.due>tk)return;(a.due<tk?qua:nay).push({t:a.title,r:r,d:a.due})});
   /* thẻ từ + câu dịch hằng ngày */
   var ids=[];(c.assign||[]).forEach(function(a){if(a.kind!=='ext'&&!a.ex&&x.auto[a.lesson]&&ids.indexOf(a.lesson)<0)ids.push(a.lesson)});
+  var idv=ids.filter(function(l){return CHIA.tat(c,'v').indexOf(l)<0});   // bộ thẻ thầy/cô đã tắt thì không tính
   var D=CHIA.days(A,tk),q=Math.max(1,Math.min(50,(c.vnew|0)||10)),seen=0,open=0,fresh=0,n=0,left=false,bo=[];
   var one=function(id,N,kn){var b=(p.bk||{})[id]||{},d=b.d||{},k=b.k||{},xx=b.x||{},no=b.no||{},m=b.m||{},K=new Set(kn.filter(function(i){return !no[i]}));bo.push(id);
     seen+=Object.keys(d).filter(function(i){return d[i]===tk&&!m[i]}).length;n+=Object.keys(k).filter(function(i){return k[i]===tk&&!m[i]}).length;
     open+=Object.keys(d).filter(function(i){return !k[i]&&!m[i]&&!K.has(i)&&xx[i]!==tk}).length;
     fresh+=Math.max(0,N-new Set(Object.keys(d).concat(Array.from(K))).size);if(new Set(Object.keys(k).concat(Array.from(K))).size<N)left=true};
-  ids.forEach(function(l){one('U:'+l,x.auto[l].v,L(l).kn||[])});
+  idv.forEach(function(l){one('U:'+l,x.auto[l].v,L(l).kn||[])});
   (c.vsets||[]).forEach(function(id){if(id in x.sets)one(id,x.sets[id],[])});
-  if(bo.length&&ids.length){   // như trang giáo viên: chỉ tính khi lớp có bài giao cả unit
+  seen+=CHIA.ngoai(p,bo,tk);
+  if(bo.length&&idv.length){   // như trang giáo viên: chỉ tính khi lớp có bài giao cả unit
     CHIA.owedW(p,bo,q,fresh,CHIA.con(D,x.q,'w')).forEach(function(y){if(!y.done)qua.push({t:'Học từ vựng',r:y.n+'/'+y.tot+' từ',d:y.d,hn:1})});
     if(left||n){var todo=open+Math.min(Math.max(0,q-seen),fresh);if(todo&&!da('w'))nay.push({t:'Học từ vựng',r:n+'/'+(todo+n)+' từ',d:tk})}}
   var T=c.tr||{};if(T.req!==false){
-    var own=(c.tsets||[]).filter(function(id){return id in x.sets}).length,B=ids.filter(function(l){return x.auto[l].t}),N=0,D0=0,it=Object.keys((p.tr||{}).it||{});
+    var own=(c.tsets||[]).filter(function(id){return id in x.sets}).length,B=ids.filter(function(l){return x.auto[l].t&&CHIA.tat(c,'t').indexOf(l)<0}),N=0,D0=0,it=Object.keys((p.tr||{}).it||{});
     B.forEach(function(l){var t=x.auto[l].t;N+=t;D0+=Math.min(t,it.filter(function(k){return k.indexOf('R:'+l+':')===0}).length)});
     var d=(p.tr||{}).d,Q=d&&d.k===tk?(d.q||[]).filter(function(z){return !z.a&&!z.b}):[],xong=Q.filter(function(z){return (z.key+'|'+z.dir) in (d.r||{})}).length;
     if((T.req&&own)||D0<N||xong){var moi=(T.n|0)||5,tot=Q.length||Math.min(moi,own?99:Math.max(1,N-D0));
@@ -2150,7 +2156,8 @@ document.head.insertAdjacentHTML('beforeend',`<style>.edbox.mauB{width:min(980px
 /* ===== BỘ TỪ VỰNG & BỘ CÂU LUYỆN DỊCH (chèn sau teacher-hw.js, cùng module) =====
    Kho: hw_board/b_<id> = {kind:'vocab'|'tr', title, tags:[…], items:[…], created, updated}
      vocab: {id, w, pos, ipa, vi, en, ex, exVi}      tr: {id, en, vi, dir:'ev'|'ve'|'both', hint}
-   Lớp: hw_board/c_<MÃ> += {vsets:[id…], vnew:10, tsets:[id…], tr:{n:5, ev:3, req:true}}
+   Lớp: hw_board/c_<MÃ> += {vsets:[id…], vnew:10, tsets:[id…], tr:{n:5, ev:3, req:true}, tat:{v:[bài], t:[bài], w:true}}
+     tat = các bộ tự đi kèm bài đã giao mà thầy/cô tắt: v thẻ từ, t câu dịch, w từ thêm lúc dạy. Không có trong tat = đang bật.
    Học sinh đọc được hw_board nên không cần đổi luật Firestore. */
 {const st=document.createElement('style');st.textContent=`
 .edbox.wide{width:min(780px,100%)}
@@ -2179,6 +2186,14 @@ document.head.insertAdjacentHTML('beforeend',`<style>.edbox.mauB{width:min(980px
 .trT .trItem .src{margin-top:3px;color:#5d574c}.trT .trItem .ans{margin-top:3px;font-weight:600}.trT .trItem .fb{margin-top:3px;color:#5d574c;font-size:13.5px}
 .trT .sc{display:inline-flex;gap:3px}.trT .sc i{width:9px;height:9px;border-radius:50%;background:#e3dccd}.trT .sc.s3 i.on{background:#3e8e5e}.trT .sc.s2 i.on{background:#7cb342}.trT .sc.s1 i.on{background:#f5b335}.trT .sc.s0 i.on{background:#d2412f}
 .trT .dir{font-weight:700;color:var(--ink);background:#f1ece2;border-radius:6px;padding:1px 7px}
+.bkRow{flex-wrap:wrap}.edbox .bkRow label>span{min-width:0}.bkRow small.bkP{display:block;margin-top:2px}
+.edbox .bkRow label input[type=checkbox]{appearance:none;-webkit-appearance:none;position:relative;width:38px;height:22px;padding:0;margin:0;border:0;border-radius:999px;background:#cfc7b8;cursor:pointer;transition:background .15s}
+.edbox .bkRow label input[type=checkbox]::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .15s}
+.edbox .bkRow label input[type=checkbox]:checked{background:var(--ok)}.edbox .bkRow label input[type=checkbox]:checked::after{transform:translateX(16px)}
+.edbox .bkRow label input[type=checkbox]:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.edbox .bkList{max-height:none}@media(max-width:600px){.edbox .bkRow label{flex:1 0 100%}}.bkNh{font-size:12.5px;font-weight:700;color:var(--muted);margin:8px 0 0}
+.bkXem{flex-basis:100%;max-height:260px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:10px;padding:4px 12px}
+.bkXem div{padding:6px 0;border-bottom:1px solid var(--line);font-size:13.5px;line-height:1.45}.bkXem div:last-child{border:0}.bkXem em{font-style:normal;color:#a5321f;font-size:12.5px}
 .bkProg{margin-top:8px;font-size:13.5px}.bkProg div{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .bkProg .bar{position:relative;height:6px;border-radius:9px;background:#f1ece2;margin:4px 0 8px;overflow:hidden}.bkProg .bar i{position:absolute;left:0;top:0;bottom:0;background:#f5b335}.bkProg .bar i.k{background:#3e8e5e}
 `;document.head.appendChild(st)}
@@ -2275,7 +2290,7 @@ function pickSentences(have,onAdd){
 /* ---------- lấy câu ví dụ (kèm bản dịch) từ các bộ từ vựng ---------- */
 let VOCL=null;
 function loadVocl(){if(VOCL)return Promise.resolve(VOCL);if(window.__VOCL)return Promise.resolve(VOCL=window.__VOCL);
-  return new Promise(ok=>{const sc=document.createElement('script');sc.src=new URL('vocab-lists.js?v=20261230115237',window.HW_URL?new URL(window.HW_URL,location.href):location.href).href;
+  return new Promise(ok=>{const sc=document.createElement('script');sc.src=new URL('vocab-lists.js?v=20261230115344',window.HW_URL?new URL(window.HW_URL,location.href):location.href).href;
     sc.onload=()=>ok(VOCL=window.__VOCL||{});sc.onerror=()=>ok(VOCL={});document.head.appendChild(sc)})}
 async function exampleSources(){
   const out=[];
@@ -2349,45 +2364,78 @@ function bankEdit(kind,b,done){
   q(isNew?'#bT':'#bX').focus();
 }
 
-/* ---------- gán bộ cho lớp + cách luyện ---------- */
+/* ---------- mọi bộ của lớp, bật / tắt từng bộ + cách luyện ----------
+   Gồm cả bộ tự đi kèm bài đã giao (thẻ từ, câu dịch của bài) và từ thầy/cô thêm lúc dạy. */
 function classBanks(c,re){
-  const sel={v:new Set(c.vsets||[]),t:new Set(c.tsets||[])};
-  const T=c.tr||{},ov=document.createElement('div');ov.className='edov';
-  const row=(b,k)=>{const on=sel[k].has(b.id),used=HWC.filter(x=>x.code!==c.code&&((k==='v'?x.vsets:x.tsets)||[]).includes(b.id)).length;
-    return `<div class="bkRow ${on?'on':''}"><label><input type="checkbox" data-pick="${k}" value="${esc(b.id)}" ${on?'checked':''}><span>${esc(b.title)} <small>· ${(b.items||[]).length} ${k==='v'?'từ':'câu'}${used?` · ${used} lớp khác cũng dùng`:''}</small>${(b.tags||[]).map(t=>`<span class="bkTag">${esc(t)}</span>`).join('')}</span></label><button class="btn sm alt" data-bed="${esc(b.id)}">Sửa</button></div>`};
+  const sel={v:new Set(c.vsets||[]),t:new Set(c.tsets||[])},les=autoAll(c),T0=c.tat||{};
+  const off={v:new Set(T0.v||[]),t:new Set(T0.t||[]),w:!!T0.w},W=(c.words||[]).filter(w=>w&&w.w),st=studentsOf(c.code);
+  const T=c.tr||{},ov=document.createElement('div');ov.className='edov';let mo='';
+  /* key: 'v:<bộ>' | 't:<bộ>' (bộ thầy/cô tạo) · 'lv:<bài>' | 'lt:<bài>' (đi kèm bài) · 'w' */
+  const isOn=k=>{if(k==='w')return !off.w;const i=k.indexOf(':'),a=k.slice(0,i),id=k.slice(i+1);return a==='lv'?!off.v.has(id):a==='lt'?!off.t.has(id):sel[a].has(id)};
+  const set=(k,on)=>{if(k==='w'){off.w=!on;return}const i=k.indexOf(':'),a=k.slice(0,i),id=k.slice(i+1);if(a==='lv'||a==='lt')off[a[1]][on?'delete':'add'](id);else sel[a][on?'add':'delete'](id)};
+  const items=k=>{if(k==='w')return W.map(w=>({w:w.w,vi:(w.m||{}).vi||''}));const i=k.indexOf(':'),a=k.slice(0,i),id=k.slice(i+1);
+    if(a==='lv')return (((VOCL||{})[id])||[]).map(w=>({w:w.t,vi:w.vi}));
+    if(a==='lt')return Object.values((window.__RTRL||{})[id]||{}).flatMap(r=>r.items||[]);
+    return (bkOf(id)||{}).items||[]};
+  const vKeys=()=>[...les.filter(l=>l.auto.v).map(l=>'lv:'+l.id),...bkIds('vocab').map(b=>'v:'+b.id),...(W.length?['w']:[])];
+  const ten=k=>{if(k==='w')return 'Từ thêm lúc dạy';const id=k.slice(k.indexOf(':')+1);return k[0]==='l'?(les.find(l=>l.id===id)||{}).title||id:(bkOf(id)||{}).title||id};
+  /* từ có ở bộ khác đang bật: em gặp hai lần */
+  const trung=k=>{const m=new Map();for(const o of vKeys())if(o!==k&&isOn(o))for(const x of items(o)){const n=BK_WKEY(x.w);if(!m.has(n))m.set(n,ten(o))}return x=>m.get(BK_WKEY(x.w))||''};
+  const tienDo=k=>{const i=k.indexOf(':'),a=k.slice(0,i),id=k.slice(i+1);if(!st.length||k==='w')return '';
+    return st.map(s=>{const p=PRG[s.id]||{},ten=String(s.name).trim();let n,N;
+      if(a==='lv'||a==='v'){n=Object.keys((((p.bk||{})[a==='lv'?'U:'+id:id])||{}).d||{}).length;N=a==='lv'?les.find(l=>l.id===id).auto.v:(bkOf(id).items||[]).length}
+      else{const f=a==='lt'?'R:'+id+':':id+':';n=new Set(Object.keys((p.tr||{}).it||{}).filter(x=>x.startsWith(f)).map(x=>x.slice(0,x.lastIndexOf('|')))).size;N=a==='lt'?les.find(l=>l.id===id).auto.t:(bkOf(id).items||[]).length}
+      return `${esc(ten)} ${Math.min(n,N)}/${N}`}).join(' · ')};
+  const row=(k,title,n,u,them,sua)=>{const on=isOn(k),td=tienDo(k);
+    return `<div class="bkRow ${on?'on':''}" data-row="${esc(k)}"><label><input type="checkbox" role="switch" data-pick="${esc(k)}" ${on?'checked':''}><span>${esc(title)} <small>· ${n} ${u}${them||''}</small><small class="bkP">${[`<span data-tt>${on?'Đang bật':'Đã tắt'}</span>`,td?`${u==='từ'?'đã học':'đã dịch'}: ${td}`:''].filter(Boolean).join(' · ')}<span data-tr></span></small></span></label><button class="btn sm alt" data-xem="${esc(k)}" aria-expanded="false">Xem ${u}</button>${sua?`<button class="btn sm alt" data-bed="${esc(sua)}">Sửa</button>`:''}</div>`};
+  const bo=(b,k)=>{const used=HWC.filter(x=>x.code!==c.code&&((k==='v'?x.vsets:x.tsets)||[]).includes(b.id)).length;
+    return row(k+':'+b.id,b.title,(b.items||[]).length,k==='v'?'từ':'câu',`${used?` · ${used} lớp khác cũng dùng`:''}${(b.tags||[]).length?' · '+b.tags.map(esc).join(', '):''}`,b.id)};
+  const nhom=(t,h)=>h?`<div class="bkNh">${t}</div>${h}`:'';
+  const capNhat=()=>ov.querySelectorAll('[data-row]').forEach(r=>{const k=r.dataset.row,on=isOn(k),z=r.querySelector('[data-tr]');r.classList.toggle('on',on);r.querySelector('[data-tt]').textContent=on?'Đang bật':'Đã tắt';
+    if(!VOCL||/^l?t:/.test(k))return;const f=trung(k),n=items(k).filter(f).length;z.textContent=n?` · ${n} từ trùng với bộ khác đang bật`:''});
+  const xem=()=>{ov.querySelectorAll('.bkXem').forEach(x=>x.remove());ov.querySelectorAll('[data-xem]').forEach(b=>{const o=b.dataset.xem===mo;b.setAttribute('aria-expanded',o);b.textContent=(o?'Ẩn ':'Xem ')+(/^l?t:/.test(b.dataset.xem)?'câu':'từ');if(!o)return;
+    const L=items(mo),f=/^l?t:/.test(mo)?()=>'':trung(mo),d=document.createElement('div');d.className='bkXem';
+    d.innerHTML=L.length?L.map(x=>/^l?t:/.test(mo)?`<div>${esc(x.en)}<br><small>${esc(x.vi)}</small></div>`:`<div><b>${esc(x.w)}</b> · ${esc(x.vi)}${f(x)?` <em>trùng với ${esc(f(x))}</em>`:''}</div>`).join(''):`<div>${VOCL?'Chưa có mục nào.':'Đang tải…'}</div>`;
+    b.closest('.bkRow').appendChild(d)})};
   const draw=()=>{const keep=ov.querySelector('.edbox')?{vn:ov.querySelector('#kVn').value,tn:ov.querySelector('#kTn').value,te:ov.querySelector('#kTe').value,req:ov.querySelector('[name=kReq]:checked').value}:null;
     ov.innerHTML=`<div class="edbox wide"><h3>Bộ từ &amp; luyện dịch · ${esc(c.name)}</h3>
-    <div class="bkSec"><h4>📘 Bộ từ vựng</h4><p class="muted">Học sinh học bằng <b>thẻ lật</b> như phần từ vựng ở trang Unit, mỗi ngày mở thêm vài thẻ mới. Cuối lượt có bài kiểm tra: từ sai phải gõ lại từ và nghĩa; từ sai đến lần thứ hai thì đặt câu để AI chấm. Mọi từ đã học, kể cả từ bấm <i>Đã thuộc</i>, đều vào lịch ôn.</p>
-      <div class="bkList">${bkIds('vocab').map(b=>row(b,'v')).join('')||'<p class="muted" style="margin:0">Chưa có bộ từ nào.</p>'}</div>
-      <div class="bkSet"><button class="btn sm" data-bnew="vocab">＋ Tạo bộ từ</button><label>Mỗi ngày mở <input type="number" id="kVn" min="1" max="50" value="${keep?keep.vn:(c.vnew|0)||10}"> thẻ mới</label></div></div>
-    <div class="bkSec"><h4>✍️ Luyện dịch câu</h4><p class="muted">Mỗi ngày học sinh dịch vài câu rút ngẫu nhiên từ các bộ đã chọn. AI chấm và so với câu mẫu; câu làm chưa tốt sẽ quay lại sau vài ngày.</p>
-      <div class="bkList">${bkIds('tr').map(b=>row(b,'t')).join('')||'<p class="muted" style="margin:0">Chưa có bộ câu nào.</p>'}</div>
+    <p class="muted" style="margin:0 0 12px">Mọi bộ lớp này đang có, kể cả bộ tự đi kèm bài đã giao. Tắt một bộ thì các em không gặp bộ đó ở thẻ từ, ôn từ và luyện dịch nữa; kết quả đã học vẫn giữ, bật lại thì học tiếp.</p>
+    <div class="bkSec"><h4>📘 Bộ từ vựng</h4>
+      <div class="bkList">${nhom('Đi kèm bài đã giao',les.filter(l=>l.auto.v).map(l=>row('lv:'+l.id,l.title,l.auto.v,'từ')).join(''))}${nhom('Bộ thầy/cô tạo',bkIds('vocab').map(b=>bo(b,'v')).join(''))}${W.length?nhom('Thêm trong giờ học',row('w','Từ thầy/cô thêm lúc dạy',W.length,'từ',' · chỉ có ở phần ôn từ')):''}${vKeys().length?'':'<p class="muted" style="margin:0">Chưa có bộ từ nào.</p>'}</div>
+      <div class="bkSet"><button class="btn sm" data-bnew="vocab">＋ Tạo bộ từ</button><label>Mỗi ngày mở <input type="number" id="kVn" min="1" max="50" value="${keep?keep.vn:(c.vnew|0)||10}"> thẻ mới (tính chung mọi bộ đang bật)</label></div>
+      <p class="muted" style="margin:10px 0 0">Từ đã học quay lại theo lịch ôn: sau 1, 3, 7, 14 ngày…, từ làm sai thì sớm hơn.</p></div>
+    <div class="bkSec"><h4>✍️ Luyện dịch câu</h4>
+      <div class="bkList">${nhom('Đi kèm bài đã giao',les.filter(l=>l.auto.t).map(l=>row('lt:'+l.id,l.title,l.auto.t,'câu')).join(''))}${nhom('Bộ thầy/cô tạo',bkIds('tr').map(b=>bo(b,'t')).join(''))}${les.some(l=>l.auto.t)||bkIds('tr').length?'':'<p class="muted" style="margin:0">Chưa có bộ câu nào.</p>'}</div>
       <div class="bkSet"><button class="btn sm" data-bnew="tr">＋ Tạo bộ câu</button>
         <label>Mỗi ngày <input type="number" id="kTn" min="1" max="20" value="${keep?keep.tn:(T.n|0)||5}"> câu,</label>
         <label>trong đó <input type="number" id="kTe" min="0" max="20" value="${keep?keep.te:T.ev!=null?T.ev:3}"> câu Anh → Việt</label><span class="muted">(còn lại Việt → Anh)</span></div>
       <div class="bkSet"><label><input type="radio" name="kReq" value="1" ${(keep?keep.req==='1':T.req!==false)?'checked':''}> <span><b>Bắt buộc</b>: hiện trong danh sách bài tập mỗi ngày, tự tick khi dịch xong</span></label>
         <label><input type="radio" name="kReq" value="0" ${(keep?keep.req==='0':T.req===false)?'checked':''}> <span><b>Tự chọn</b>: hiện ô luyện thêm, không tính vào bài tập</span></label></div></div>
-    <p class="muted" style="margin:10px 0 0">Bài trên trang lớp đã giao tự kèm thẻ từ và câu dịch bài đọc của bài đó, không cần chọn ở đây. Số thẻ, số câu mỗi ngày và Bắt buộc / Tự chọn ở trên áp dụng cho cả phần đi kèm này.</p>
     <div class="edact"><button class="btn alt" id="kC">Huỷ</button><button class="btn coral" id="kS">Lưu cho lớp này</button></div></div>`;
     const q=x=>ov.querySelector(x);
-    ov.querySelectorAll('[data-pick]').forEach(x=>x.onchange=()=>{sel[x.dataset.pick][x.checked?'add':'delete'](x.value);x.closest('.bkRow').classList.toggle('on',x.checked)});
+    ov.querySelectorAll('[data-pick]').forEach(x=>x.onchange=()=>{set(x.dataset.pick,x.checked);capNhat();if(mo)xem()});
+    ov.querySelectorAll('[data-xem]').forEach(x=>x.onclick=()=>{mo=mo===x.dataset.xem?'':x.dataset.xem;xem()});
     ov.querySelectorAll('[data-bnew]').forEach(x=>x.onclick=()=>bankEdit(x.dataset.bnew,null,nb=>{if(nb)sel[nb.kind==='vocab'?'v':'t'].add(nb.id);draw()}));
     ov.querySelectorAll('[data-bed]').forEach(x=>x.onclick=()=>{const b=bkOf(x.dataset.bed);if(b)bankEdit(b.kind,b,nb=>{if(!nb){sel.v.delete(b.id);sel.t.delete(b.id)}draw()})});
+    capNhat();xem();
     q('#kC').onclick=()=>{ov.remove();re()};
     q('#kS').onclick=async()=>{const vn=Math.max(1,Math.min(50,parseInt(q('#kVn').value,10)||10)),tn=Math.max(1,Math.min(20,parseInt(q('#kTn').value,10)||5));
       const te=Math.max(0,Math.min(tn,parseInt(q('#kTe').value,10)||0)),req=q('[name=kReq]:checked').value==='1';
-      const vsets=[...sel.v].filter(bkOf),tsets=[...sel.t].filter(bkOf);
+      const vsets=[...sel.v].filter(bkOf),tsets=[...sel.t].filter(bkOf),tat={v:[...off.v],t:[...off.t],w:off.w};
       q('#kS').disabled=true;
-      try{await F.updateDoc(D('hw_board','c_'+c.code),{vsets,vnew:vn,tsets,tr:{n:tn,ev:te,req}});ov.remove();re()}
+      try{await F.updateDoc(D('hw_board','c_'+c.code),{vsets,vnew:vn,tsets,tr:{n:tn,ev:te,req},tat});ov.remove();re()}
       catch(e){alert('Chưa lưu được: '+(e.code||e.message));q('#kS').disabled=false}};
   };
   document.body.appendChild(ov);draw();
+  loadVocl().then(()=>{if(ov.isConnected){capNhat();xem()}});
 }
 
 /* ---------- ô theo dõi trên trang lớp ---------- */
-const autoLes=c=>[...new Set((c.assign||[]).filter(a=>a.kind!=='ext'&&!a.ex).map(a=>a.lesson))].map(id=>LESSONS.find(l=>l.id===id)).filter(l=>l&&l.auto);   // bài đã giao, kèm thẻ từ + câu dịch
+const autoAll=c=>[...new Set((c.assign||[]).filter(a=>a.kind!=='ext'&&!a.ex).map(a=>a.lesson))].map(id=>LESSONS.find(l=>l.id===id)).filter(l=>l&&l.auto);   // bài đã giao, kèm thẻ từ + câu dịch, kể cả bộ đã tắt
+const autoLes=c=>autoAll(c).map(l=>({...l,auto:{v:CHIA.tat(c,'v').includes(l.id)?0:l.auto.v,t:CHIA.tat(c,'t').includes(l.id)?0:l.auto.t}})).filter(l=>l.auto.v||l.auto.t);   // chỉ phần đang bật
+const boBat=c=>(c.vsets||[]).filter(bkOf).length+(c.tsets||[]).filter(bkOf).length+autoLes(c).reduce((n,l)=>n+(l.auto.v?1:0)+(l.auto.t?1:0),0);
 function bankProgHTML(c,p){
-  const ids=(c.vsets||[]).filter(bkOf),les=autoLes(c);if(!ids.length&&!les.length)return '';
+  const ids=(c.vsets||[]).filter(bkOf),les=autoLes(c).filter(l=>l.auto.v);if(!ids.length&&!les.length)return '';
   return `<div class="bkProg">${les.map(l=>{const st=(p.bk||{})['U:'+l.id]||{},N=l.auto.v,seen=Object.keys(st.d||{}).length,known=Object.keys(st.k||{}).length,no=Object.keys(st.no||{}).length,last=Object.values(st.d||{}).sort().pop();
     return `<div><span>📘 Thẻ từ <b>${esc(l.title)}</b></span><span class="muted">ở Góc học: đã học ${seen}/${N} · đã thuộc ${known}${no?` · ${no} từ từng chưa thuộc (đang ôn)`:''}${last?` · học gần nhất ${last.slice(8)}/${last.slice(5,7)}`:''}</span></div><div class="bar"><i style="width:${Math.min(100,Math.round(seen*100/N))}%"></i><i class="k" style="width:${Math.min(100,Math.round(known*100/N))}%"></i></div>`}).join('')}${ids.map(id=>{const b=bkOf(id),N=(b.items||[]).length,st=(p.bk||{})[id]||{},has=m=>(b.items||[]).filter(x=>(st[m]||{})[x.id]).length;
     const seen=has('d'),known=has('k'),no=has('no'),last=Object.values(st.d||{}).sort().pop();
