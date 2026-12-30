@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi">
-<head><script id="vchk">(function(){var V='20261230115344';window.__BUILD=V;
+<head><script id="vchk">(function(){var V='20261230115728';window.__BUILD=V;
 if(location.protocol==='file:')return;
 var K='vchk:'+location.pathname,top=window.top===window,last=Date.now(),shown=false;
 function get(){var u=new URL('version.json',location.href);u.searchParams.set('t',Date.now());
@@ -1633,7 +1633,7 @@ async function tickHo(s,b){const k=b.dataset.tick,v=b.getAttribute('aria-checked
   const y=scrollY;drawHW();scrollTo(0,y);const n=[...document.querySelectorAll('[data-tick]')].find(z=>z.dataset.tick===k);if(n)n.focus({preventScroll:true})}
 /* ===== việc của em trong tuần (ô bên phải): bài thầy/cô giao + thẻ từ, câu dịch hằng ngày, cùng cách tính với danh sách ở Góc học ===== */
 const KN={};   // từ em đã thuộc sẵn ở trang bài ('<bài>|<uid>' → [mã]); đọc khi mở lớp, để số thẻ khớp với Góc học
-async function knLoad(c,s){const L=autoLes(c).filter(l=>!((l.id+'|'+s.id) in KN));if(!L.length)return;L.forEach(l=>KN[l.id+'|'+s.id]=null);
+async function knLoad(c,s,B){const L=B?B.filter(l=>!KN[l.id+'|'+s.id]):autoLes(c).filter(l=>!((l.id+'|'+s.id) in KN));if(!L.length)return;L.forEach(l=>KN[l.id+'|'+s.id]=null);
   await Promise.all(L.map(async l=>{let k=[];try{const d=await F.getDoc(D(l.id+'_progress',s.id)),j=d.exists()?JSON.parse(d.data().data)||{}:{},v=typeof j[l.id+':voc']==='string'?JSON.parse(j[l.id+':voc']):j[l.id+':voc']||{};k=[...Object.keys(v.k||{}),...Object.keys((j.fc||{}).known||{})]}catch(e){}KN[l.id+'|'+s.id]=k}));
   if(SELS===s.id&&SELC===c.code&&!document.querySelector('.edov'))drawHW()}
 function deckDay(c,p,s,tk){const les=autoLes(c).filter(l=>l.auto.v);if(!les.length)return null;if(les.some(l=>!KN[l.id+'|'+s.id]))return {wait:1};
@@ -2290,7 +2290,7 @@ function pickSentences(have,onAdd){
 /* ---------- lấy câu ví dụ (kèm bản dịch) từ các bộ từ vựng ---------- */
 let VOCL=null;
 function loadVocl(){if(VOCL)return Promise.resolve(VOCL);if(window.__VOCL)return Promise.resolve(VOCL=window.__VOCL);
-  return new Promise(ok=>{const sc=document.createElement('script');sc.src=new URL('vocab-lists.js?v=20261230115344',window.HW_URL?new URL(window.HW_URL,location.href):location.href).href;
+  return new Promise(ok=>{const sc=document.createElement('script');sc.src=new URL('vocab-lists.js?v=20261230115728',window.HW_URL?new URL(window.HW_URL,location.href):location.href).href;
     sc.onload=()=>ok(VOCL=window.__VOCL||{});sc.onerror=()=>ok(VOCL={});document.head.appendChild(sc)})}
 async function exampleSources(){
   const out=[];
@@ -2383,11 +2383,12 @@ function classBanks(c,re){
   const trung=k=>{const m=new Map();for(const o of vKeys())if(o!==k&&isOn(o))for(const x of items(o)){const n=BK_WKEY(x.w);if(!m.has(n))m.set(n,ten(o))}return x=>m.get(BK_WKEY(x.w))||''};
   const tienDo=k=>{const i=k.indexOf(':'),a=k.slice(0,i),id=k.slice(i+1);if(!st.length||k==='w')return '';
     return st.map(s=>{const p=PRG[s.id]||{},ten=String(s.name).trim();let n,N;
-      if(a==='lv'||a==='v'){n=Object.keys((((p.bk||{})[a==='lv'?'U:'+id:id])||{}).d||{}).length;N=a==='lv'?les.find(l=>l.id===id).auto.v:(bkOf(id).items||[]).length}
+      if(a==='lv'||a==='v'){const b=((p.bk||{})[a==='lv'?'U:'+id:id])||{},no=b.no||{};   // kèm từ em đã thuộc ngay ở trang bài, như số ở Góc học
+        n=new Set([...Object.keys(b.d||{}),...(a==='lv'&&KN[id+'|'+s.id]||[]).filter(x=>!no[x])]).size;N=a==='lv'?les.find(l=>l.id===id).auto.v:(bkOf(id).items||[]).length}
       else{const f=a==='lt'?'R:'+id+':':id+':';n=new Set(Object.keys((p.tr||{}).it||{}).filter(x=>x.startsWith(f)).map(x=>x.slice(0,x.lastIndexOf('|')))).size;N=a==='lt'?les.find(l=>l.id===id).auto.t:(bkOf(id).items||[]).length}
       return `${esc(ten)} ${Math.min(n,N)}/${N}`}).join(' · ')};
   const row=(k,title,n,u,them,sua)=>{const on=isOn(k),td=tienDo(k);
-    return `<div class="bkRow ${on?'on':''}" data-row="${esc(k)}"><label><input type="checkbox" role="switch" data-pick="${esc(k)}" ${on?'checked':''}><span>${esc(title)} <small>· ${n} ${u}${them||''}</small><small class="bkP">${[`<span data-tt>${on?'Đang bật':'Đã tắt'}</span>`,td?`${u==='từ'?'đã học':'đã dịch'}: ${td}`:''].filter(Boolean).join(' · ')}<span data-tr></span></small></span></label><button class="btn sm alt" data-xem="${esc(k)}" aria-expanded="false">Xem ${u}</button>${sua?`<button class="btn sm alt" data-bed="${esc(sua)}">Sửa</button>`:''}</div>`};
+    return `<div class="bkRow ${on?'on':''}" data-row="${esc(k)}"><label><input type="checkbox" role="switch" data-pick="${esc(k)}" ${on?'checked':''}><span>${esc(title)} <small>· ${n} ${u}${them||''}</small><small class="bkP">${[`<span data-tt>${on?'Đang bật':'Đã tắt'}</span>`,td?`${u==='từ'?'đã học':'đã dịch'}: <span data-td>${td}</span>`:''].filter(Boolean).join(' · ')}<span data-tr></span></small></span></label><button class="btn sm alt" data-xem="${esc(k)}" aria-expanded="false">Xem ${u}</button>${sua?`<button class="btn sm alt" data-bed="${esc(sua)}">Sửa</button>`:''}</div>`};
   const bo=(b,k)=>{const used=HWC.filter(x=>x.code!==c.code&&((k==='v'?x.vsets:x.tsets)||[]).includes(b.id)).length;
     return row(k+':'+b.id,b.title,(b.items||[]).length,k==='v'?'từ':'câu',`${used?` · ${used} lớp khác cũng dùng`:''}${(b.tags||[]).length?' · '+b.tags.map(esc).join(', '):''}`,b.id)};
   const nhom=(t,h)=>h?`<div class="bkNh">${t}</div>${h}`:'';
@@ -2428,6 +2429,7 @@ function classBanks(c,re){
   };
   document.body.appendChild(ov);draw();
   loadVocl().then(()=>{if(ov.isConnected){capNhat();xem()}});
+  Promise.all(st.map(s=>knLoad(c,s,les.filter(l=>l.auto.v)))).then(()=>ov.querySelectorAll('[data-row^="lv:"]').forEach(r=>{const z=r.querySelector('[data-td]');if(z)z.innerHTML=tienDo(r.dataset.row)}));
 }
 
 /* ---------- ô theo dõi trên trang lớp ---------- */
@@ -2856,7 +2858,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .nGn{display:inline-block;border-radius:11px;padding:2px 10px;font-weight:700;font-size:13px}.nGn.l2{background:#fcebe8;color:#a5321f}.nGn.l1{background:#fdf3dc;color:#7d5600}.nGn.lk{background:#e8f4ec;color:#2c7248}.nGn.l0{padding:0;font-weight:500;color:var(--mo)}.nGn+small{margin-top:3px}
 .edbox.nRong{width:min(760px,100%)}.nLi{border-top:1px solid var(--line);margin-bottom:12px}.nLr{display:grid;grid-template-columns:minmax(92px,1fr) auto 112px 104px;gap:8px 12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}.nLr b{font-weight:600}.nLr .chd{margin:0;flex-wrap:nowrap}.nLr .chd button{text-decoration:none}.nLr input{min-width:0;width:100%}.nLp{display:flex;align-items:center;gap:6px;font-size:13px;color:#6a6357}.nLp input{width:62px}
 .edbox textarea#nM{min-height:168px;font-family:inherit;font-size:15px;line-height:1.55;background:#fbf9f5;border:1.5px solid var(--line)}
-.nGiau .gside .stu:not(.nHome) small,.nGiau .gside .stu .dot{visibility:hidden}
+.nGiau .gside .stu:not(.nHome) small,.nGiau .gside .stu .dot{display:none}
 @media(max-width:900px){.gside{display:flex;gap:6px;align-items:center;overflow-x:auto;padding:9px 12px}.gside .sgrp,.gside .sidehint{display:none}.gside .stu{width:auto;flex:none;margin:0;padding:6px 13px 6px 7px;white-space:nowrap}.gside .stu small,.gside .stu .dot{display:none}.gside .stu .av{width:30px;height:30px}.gside .me{order:9;flex:none;border:0;margin:0;padding:0 4px}.gside .newc{flex:none;flex-direction:row;margin:0}.gside .newc input{width:170px}.gside .newc button{white-space:nowrap;padding:8px 12px}.gtwo>*,.gstats>*{min-width:0}.gtwo .card>div:has(table.acc){overflow-x:auto}}
 @media(max-width:1180px){.nW{display:flex;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 2px 6px}.nD{flex:1 0 132px;scroll-snap-align:center}}
 @media(max-width:760px){.nW{margin:0 -14px 10px;padding:2px 14px 6px}.nD{min-height:92px}
