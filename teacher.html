@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi">
-<head><script id="vchk">(function(){var V='20270101225827';window.__BUILD=V;
+<head><script id="vchk">(function(){var V='20270101230432';window.__BUILD=V;
 if(location.protocol==='file:')return;
 var K='vchk:'+location.pathname,top=window.top===window,last=Date.now(),shown=false;
 function get(){var u=new URL('version.json',location.href);u.searchParams.set('t',Date.now());
@@ -2294,7 +2294,7 @@ function pickSentences(have,onAdd){
 /* ---------- lấy câu ví dụ (kèm bản dịch) từ các bộ từ vựng ---------- */
 let VOCL=null;
 function loadVocl(){if(VOCL)return Promise.resolve(VOCL);if(window.__VOCL)return Promise.resolve(VOCL=window.__VOCL);
-  return new Promise(ok=>{const sc=document.createElement('script');sc.src=new URL('vocab-lists.js?v=20270101225827',window.HW_URL?new URL(window.HW_URL,location.href):location.href).href;
+  return new Promise(ok=>{const sc=document.createElement('script');sc.src=new URL('vocab-lists.js?v=20270101230432',window.HW_URL?new URL(window.HW_URL,location.href):location.href).href;
     sc.onload=()=>ok(VOCL=window.__VOCL||{});sc.onerror=()=>ok(VOCL={});document.head.appendChild(sc)})}
 async function exampleSources(){
   const out=[];
@@ -3807,7 +3807,7 @@ async function open(uid,t0,o){ui();const me=S={uid,t0,gv:!!(o||{}).gv,cu:documen
   /* một slide có thể nằm ở hai phần (lần sau to hơn nên chuyển phần): lấy bản lưu sau */
   const B={};me.D.forEach((d,p)=>Object.entries((d&&d.m)||{}).forEach(([k,j])=>{const m=pj(j);if(m&&d.s&&d.s[k]&&(!B[k]||m[3]>=B[k].l))B[k]={k,p,t:m[0],sec:m[1],at:m[2],l:m[3],sub:m[4]||''}}));me.L=Object.values(B).sort((a,b)=>a.at-b.at);me.n=me.L.length;
   /* ghép với cả bộ: xếp theo thứ tự bài, slide đã dạy thay cho bản chưa dạy; bảng trắng, trang PDF, slide trong Kho đứng ngay sau slide được mở trước nó */
-  if(me.n){let bo=[];try{bo=await layBo(x0.l,uid)}catch(e){console.warn(e)}if(S!==me)return;if(bo.length){const th=new Map(bo.map((b,i)=>[b.k,i]));let o=-1;me.L.forEach((z,i)=>{const g=z.k.match(/^(s\d+)(v.*)?$/),t=g&&th.get(g[1]);if(t!==undefined)o=t;z.tt=[o,t===undefined?2:g[2]?1:0,i]});const co=new Set(me.L.map(z=>z.k));bo.forEach((b,i)=>{b.tt=[i,0,0];if(!co.has(b.k))me.L.push(b)});me.L.sort((a,b)=>a.tt[0]-b.tt[0]||a.tt[1]-b.tt[1]||a.tt[2]-b.tt[2]);me.i=Math.max(0,me.L.findIndex(z=>!z.bo))}}
+  if(me.n){let bo=[];try{bo=await layBo(x0.l,uid)}catch(e){console.warn(e)}if(S!==me)return;if(bo.length){const th=new Map(bo.map((b,i)=>[b.k,i]));let o=-1;me.L.forEach((z,i)=>{const g=z.k.match(/^(s\d+)(v.*)?$/),t=g?th.get(g[1]):undefined;if(t!==undefined)o=t;z.tt=[o,t===undefined?2:g[2]?1:0,i]});const co=new Set(me.L.map(z=>z.k));bo.forEach((b,i)=>{b.tt=[i,0,0];if(!co.has(b.k))me.L.push(b)});me.L.sort((a,b)=>a.tt[0]-b.tt[0]||a.tt[1]-b.tt[1]||a.tt[2]-b.tt[2]);me.i=Math.max(0,me.L.findIndex(z=>!z.bo))}}
   const t=$('.tb',M);t.hidden=false;$('[data-tb=sl]',M).textContent=me.L.length>me.n?`Slide bài học (${me.L.length})`:`Slide đã học (${me.L.length})`;$('[data-tb=sl]',M).disabled=!me.L.length;if(!me.gv)try{localStorage.setItem('bu:thay:'+uid,Math.max(thay(uid),t0))}catch(e){}the('tk')}
 function the(k){S.tb=k;M.querySelectorAll('[data-tb]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tb===k));if(k==='tk')$('.th',M).innerHTML=tongKet();else khung()}
 function close(){if(!S)return;const s=S;S=null;M.hidden=true;$('.th',M).innerHTML='';document.body.style.overflow='';fill().then(()=>{if(S)return;const b=s.cu&&s.cu.isConnected?s.cu:$(`[data-buo="${s.uid}~${s.t0}"]`);if(b)b.focus({preventScroll:true})})}
