@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi">
-<head><script id="vchk">(function(){var V='20270103011034';window.__BUILD=V;
+<head><script id="vchk">(function(){var V='20270103032818';window.__BUILD=V;
 if(location.protocol==='file:')return;
 var K='vchk:'+location.pathname,top=window.top===window,last=Date.now(),shown=false;
 function get(){var u=new URL('version.json',location.href);u.searchParams.set('t',Date.now());
@@ -487,9 +487,11 @@ function render(){
       const keys=KEYS(e).filter(k=>(`${e.id}:${k}` in c.first)||(`${e.id}:${k}` in c.ov)||(st&&st.ans&&k in st.ans));
       if(!keys.length)continue;
       const rs=keys.map(k=>{const key=`${e.id}:${k}`,v=(key in c.ov)?c.ov[key]:c.first[key];return v});
-      shtml+=`<div class="card ex"><h3><span class="no">${esc(e.no)}</span>${esc(e.title)}<span class="sc">${rs.filter(Boolean).length}/${keys.length} đúng · bài có ${KEYS(e).length} câu</span></h3>
+      /* bài nghe có phần nghe lại câu sai (kit/nghe-lai.js): điểm chính là lần đầu, ghi thêm kết quả sau khi nghe lại */
+      const nl=c.st('nl')||{},nlx=nl['x:'+e.id],nr=k=>(nl[`${e.id}:${k}`]||{}).r,nd=keys.filter((k,i)=>!rs[i]&&nr(k)===1).length,nc=keys.filter((k,i)=>!rs[i]&&nr(k)!==1&&nr(k)!==0).length;
+      shtml+=`<div class="card ex"><h3><span class="no">${esc(e.no)}</span>${esc(e.title)}<span class="sc">${rs.filter(Boolean).length}/${keys.length} đúng · bài có ${KEYS(e).length} câu${nlx&&rs.some(v=>!v)?` · sau khi nghe lại ${rs.filter(Boolean).length+nd}/${keys.length}${nc?`, còn ${nc} câu chưa nghe lại`:''}`:''}</span></h3>
         ${keys.map(k=>{const key=`${e.id}:${k}`,u=st&&st.ans?st.ans[k]:undefined,v=(key in c.ov)?c.ov[key]:c.first[key];
-          return `<div class="it ${v?'okrow':''}"><span class="n">${esc(e.type==='grid'||e.type==='checks'?+k+1:k)}</span><div><div class="q">${esc(qText(e,k)).slice(0,260)}</div><div class="ua">Học sinh: <b>${fmtAns(e,k,u)}</b> · Đáp án: ${esc(rightAns(e,k))} ${chip(key)}</div></div>${ovBtns(key)}</div>`}).join('')}${noteBox(e.id)}</div>`;
+          return `<div class="it ${v?'okrow':''}"><span class="n">${esc(e.type==='grid'||e.type==='checks'?+k+1:k)}</span><div><div class="q">${esc(qText(e,k)).slice(0,260)}</div><div class="ua">Học sinh: <b>${fmtAns(e,k,u)}</b> · Đáp án: ${esc(rightAns(e,k))} ${chip(key)}${nlx&&!v&&[0,1].includes(nr(k))?` <span class="chip ${nr(k)?'ok':'no'}">Nghe lại: ${nr(k)?'đúng':'vẫn sai'}</span>`:''}</div></div>${ovBtns(key)}</div>`}).join('')}${noteBox(e.id)}</div>`;
     }
     if(shtml){any=true;html+=`<div class="sec">${esc(sec.pages)} · ${esc(sec.title.toUpperCase())}</div>`+shtml}
   }
@@ -2294,7 +2296,7 @@ function pickSentences(have,onAdd){
 /* ---------- lấy câu ví dụ (kèm bản dịch) từ các bộ từ vựng ---------- */
 let VOCL=null;
 function loadVocl(){if(VOCL)return Promise.resolve(VOCL);if(window.__VOCL)return Promise.resolve(VOCL=window.__VOCL);
-  return new Promise(ok=>{const sc=document.createElement('script');sc.src=new URL('vocab-lists.js?v=20270103011034',window.HW_URL?new URL(window.HW_URL,location.href):location.href).href;
+  return new Promise(ok=>{const sc=document.createElement('script');sc.src=new URL('vocab-lists.js?v=20270103032818',window.HW_URL?new URL(window.HW_URL,location.href):location.href).href;
     sc.onload=()=>ok(VOCL=window.__VOCL||{});sc.onerror=()=>ok(VOCL={});document.head.appendChild(sc)})}
 async function exampleSources(){
   const out=[];
